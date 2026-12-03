@@ -22,9 +22,12 @@ export class PickCard {
   show(res, s, x, y) {
     const card = $("pickCard");
     const phi = zToLatitude(+$("z").value);
-    const hit = res.hit;
-    const pos = hit ? getTargetAltAz(hit, s, phi) : { alt: res.alt, az: res.az };
-    const title = hit ? labelFor(hit, this.app.state.catalog) : "Empty sky";
+    const catalog = this.app.state.catalog;
+    // A hit whose body is missing from the sky state is treated as empty sky.
+    const hitPos = res.hit ? getTargetAltAz(res.hit, s, phi) : null;
+    const hit = hitPos ? res.hit : null;
+    const pos = hitPos || { alt: res.alt, az: res.az };
+    const title = hit ? labelFor(hit, catalog) : "Empty sky";
     const lines = [
       `${pos.alt >= 0 ? "Above" : "Below"} horizon • Alt ${pos.alt.toFixed(1)}° • Az ${pos.az.toFixed(1)}° ${compass(pos.az)}`,
       ...(hit ? describeTarget(hit, s) : ["No visible object here. Stars aren't individually identified."])
@@ -46,11 +49,20 @@ export class PickCard {
         this.hide();
       };
     }
+
     const tp = card.querySelector('[data-act="tp"]');
-    tp.onclick = () => {
-      navigator.clipboard.writeText(facingCommand(pos));
-      tp.textContent = "Copied!";
+    const flash = (text) => {
+      tp.textContent = text;
       setTimeout(() => (tp.textContent = "Copy /tp"), 1200);
+    };
+    tp.onclick = async () => {
+      if (!pos) return flash("No position");
+      try {
+        await navigator.clipboard.writeText(facingCommand(pos));
+        flash("Copied!");
+      } catch {
+        flash("Copy failed");
+      }
     };
 
     card.hidden = false;

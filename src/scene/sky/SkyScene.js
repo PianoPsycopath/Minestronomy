@@ -14,9 +14,10 @@ const MIN_PLANET_DISC_DEG = 0.4;
 const planetBillboardScale = (body) => (body.billboardSize?.[0] || body.size) / 4;
 
 export class SkyScene {
-  constructor(canvas, particleLoader) {
+  constructor(canvas, particleLoader, catalog = null) {
     this.cv = canvas;
     this.particleLoader = particleLoader;
+    this.catalog = catalog;
     this.ren = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true });
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(70, 1, 0.1, 1000);
@@ -50,6 +51,11 @@ export class SkyScene {
     }
 
     createCardinalLabels(this.scene);
+
+    if (catalog) {
+      this.syncBodies(catalog);
+      this.unsubscribeCatalog = catalog.subscribe(() => this.syncBodies(catalog));
+    }
   }
 
   get starboxFaces() {
@@ -127,7 +133,10 @@ export class SkyScene {
       return;
     }
     const tPos = getTargetAltAz(trackedTarget, s, phi);
-    if (!tPos) return;
+    if (!tPos) {
+      this.RETICLE.s.visible = false;
+      return;
+    }
     this.RETICLE.s.visible = true;
     this.RETICLE.s.position.copy(dir(tPos, 96));
     this.RETICLE.s.scale.setScalar(ang(Math.max(disc * 2.2, 6), 96));
@@ -149,16 +158,20 @@ export class SkyScene {
   }
 
   render(s, phi, options) {
-    const { disc, md, showEcl, showEqu, xray, yaw, pitch, fov, trackedTarget, catalog } = options;
+    const { disc, md, showEcl, showEqu, xray, yaw, pitch, fov, trackedTarget } = options;
+    const catalog = options.catalog ?? this.catalog;
     const cfgs = this.particleLoader?.configs;
 
     const su = altaz(s.sun, s, phi);
     const mo = altaz(s.moon, s, phi);
     this.syncBodies(catalog);
     const planets = catalog.planets();
-    const comets = catalog.comets();
+    // Only bodies that calc() produced for this frame are drawn and pickable.
+    const livePlanets = planets.filter((p) => s.pl[p.key]);
+    const liveComets = catalog.comets().filter((C) => s.comets[C.key]);
+
     const pa = {};
-    for (const p of planets) pa[p.key] = altaz(s.pl[p.key], s, phi);
+    for (const p of livePlanets) pa[p.key] = altaz(s.pl[p.key], s, phi);
 
     this.updateBackground(su.alt);
     this.groundMat.opacity = xray ? 0.25 : 1.0;
@@ -169,9 +182,17 @@ export class SkyScene {
 
     for (const p of planets) {
       const sprite = this.PS[p.key];
+      if (!pa[p.key]) {
+        sprite.s.visible = false;
+        sprite.s.material.opacity = 0;
+        continue;
+      }
+      sprite.s.visible = true;
       sprite.s.position.copy(dir(pa[p.key], 99));
       drawPlanet(sprite, p, this.bodyConfig(catalog, cfgs, p), s, su.alt);
-      sprite.s.scale.setScalar(ang(Math.max(md * planetBillboardScale(p) * 2, MIN_PLANET_DISC_DEG), 99));
+      const discDeg = Math.max(md * planetBillboardScale(p) * 2, MIN_PLANET_DISC_DEG);
+      sprite.discDeg = discDeg; // read by picking
+      sprite.s.scale.setScalar(ang(discDeg, 99));
     }
 
     this.MOON.s.position.copy(dir(mo, 98));
@@ -187,8 +208,11 @@ export class SkyScene {
     this.updateCamera(yaw, pitch, fov);
 
     pa.comets = {};
-    for (const C of comets) pa.comets[C.key] = altaz(s.comets[C.key], s, phi);
-    updateComets(this.CS, comets, this.cam, (C) => this.bodyConfig(catalog, cfgs, C), s, phi, pa.comets, su.alt);
+    for (const C of liveComets) pa.comets[C.key] = altaz(s.comets[C.key], s, phi);
+    for (const C of catalog.comets()) {
+      if (!pa.comets[C.key]) this.CS[C.key].s.visible = false;
+    }
+    updateComets(this.CS, liveComets, this.cam, (C) => this.bodyConfig(catalog, cfgs, C), s, phi, pa.comets, su.alt);
 
     this.ren.render(this.scene, this.cam);
     return { su, mo, pa };

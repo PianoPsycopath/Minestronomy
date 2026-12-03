@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { D, clamp } from "../../core/math.js";
-import { PLN, COMETS } from "../../config/index.js";
 import { cometAngularSize } from "../../core/astronomy/index.js";
 import { dir } from "./projection.js";
 
 const PICK_TOLERANCE_PX = 18;
+const MIN_PLANET_DISC_DEG = 0.4;
 
 // Finds the nearest visible body within a small screen distance of the click.
-// "pos" holds the altitude and azimuth of each body (the result of SkyScene.render). "s" is the sky state.
+// "pos" holds the altitude and azimuth of each body (the result of SkyScene.render):
+// pos.pa[planetKey] and pos.pa.comets[cometKey]. The sprite maps are kept in sync with the catalog.
 export function pickSky({ canvas, camera, planetSprites, cometSprites }, clientX, clientY, pos, s, { disc, md, xray }) {
   const rect = canvas.getBoundingClientRect();
   const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -25,14 +26,21 @@ export function pickSky({ canvas, camera, planetSprites, cometSprites }, clientX
 
   test({ type: "sun" }, pos.su, disc * 0.5);
   test({ type: "moon" }, pos.mo, disc * 0.55);
-  for (const n in PLN) {
-    if (planetSprites[n].s.material.opacity < 0.03) continue;
-    const bScale = (PLN[n].billboardSize?.[0] || PLN[n].size) / 4;
-    test({ type: "planet", planet: n }, pos.pa[n], Math.max(md * bScale * 2, 0.4) / 2);
+
+  for (const key of Object.keys(planetSprites)) {
+    const sprite = planetSprites[key];
+    const p = pos.pa?.[key];
+    if (!p || !sprite.s.visible || sprite.s.material.opacity < 0.03) continue;
+    const discDeg = sprite.discDeg ?? Math.max(md * 0.5, MIN_PLANET_DISC_DEG);
+    test({ type: "planet", planet: key }, p, discDeg / 2);
   }
-  for (const key in COMETS) {
-    if (!cometSprites[key].s.visible) continue;
-    test({ type: "comet", comet: key }, pos.pa.comets[key], cometAngularSize(s.comets[key].size) * 0.3);
+
+  for (const key of Object.keys(cometSprites)) {
+    const sprite = cometSprites[key];
+    const p = pos.pa?.comets?.[key];
+    const c = s.comets?.[key];
+    if (!p || !c || !sprite.s.visible) continue;
+    test({ type: "comet", comet: key }, p, cometAngularSize(c.size) * 0.3);
   }
 
   cands.sort((a, b) => a.sep - b.sep);
