@@ -4,7 +4,7 @@ import { eq, altaz, getTargetAltAz } from "../../core/astronomy/index.js";
 import { makeSprite } from "./spriteCanvas.js";
 import { StarboxCube } from "./StarboxCube.js";
 import { drawMoon, drawSun, drawPlanet, drawPlanetEmissive, drawMoonEmissive, drawSunEmissive } from "./bodyPainters.js";
-import { Bloom } from "./Bloom.js";
+import { Bloom } from "./bloom.js";
 import { updateComets } from "./cometSprites.js";
 import { createReticle, createCardinalLabels, createGuideLine, updateGuideLine } from "./guides.js";
 import { pickSky } from "./picking.js";
