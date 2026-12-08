@@ -50,8 +50,6 @@ void main() {
   vec3 b = texture2D(t0, vUv).rgb * 1.0 + texture2D(t1, vUv).rgb * 0.9 + texture2D(t2, vUv).rgb * 0.8
          + texture2D(t3, vUv).rgb * 0.4 + texture2D(t4, vUv).rgb * 0.25;
   c += b * strength;
-  // Hue-preserving highlight: scale by the brightest channel instead of clipping each channel, so a
-  // yellow texture stays yellow. `whiten` mixes a little white back into very bright areas.
   float m = max(c.r, max(c.g, c.b));
   if (m > 1.0) c = mix(c / m, vec3(1.0), clamp((m - 1.0) * whiten, 0.0, 1.0));
   gl_FragColor = vec4(toSrgb(c), 1.0);
