@@ -6,8 +6,8 @@ import { faceQuaternion, starboxQuaternion } from "./starboxPlacement.js";
 
 const FALLBACK_STAR_COUNT = 180;
 const FACE_TEXTURE_SIZE = 512;
+const STARBOX_GAIN = 2.6;
 
-// Six textured planes around the observer. They show the star field and turn with the sky.
 export class StarboxCube {
   constructor(scene, particleLoader) {
     this.particleLoader = particleLoader;
@@ -26,10 +26,9 @@ export class StarboxCube {
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.NearestFilter; // pixel-sharp stars when zoomed in
     tex.minFilter = THREE.LinearMipmapLinearFilter;
 
-    // The face must reach the cube edge, or each edge shows a gap. See faceHalfExtent.
     const w = faceHalfExtent(fCfg) * 2;
     const h = w;
     const mat = new THREE.MeshBasicMaterial({
@@ -40,11 +39,11 @@ export class StarboxCube {
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending
     });
+    mat.color.setRGB(STARBOX_GAIN, STARBOX_GAIN, STARBOX_GAIN);
 
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     const [ox, oy, oz] = fCfg.offset || [0, 0, 256];
     mesh.position.set(ox, oy, oz);
-    // The image axes are the ones of the particle (see config/starboxFrame.js).
     mesh.quaternion.copy(faceQuaternion(fCfg));
     mesh.renderOrder = 0;
     this.group.add(mesh);
@@ -53,7 +52,6 @@ export class StarboxCube {
     this.refreshFace(faceKey, this.particleLoader?.starboxConfigs?.[faceKey]?.image || null);
   }
 
-  // Draws the loaded image. Without an image, it draws random stars from a fixed seed.
   refreshFace(faceKey, img) {
     const slot = this.faces[faceKey];
     if (!slot) return;
@@ -93,7 +91,6 @@ export class StarboxCube {
     }
   }
 
-  // The group is the particle frame of the pack, turned so that every axis points at its catalogue direction (see config/starboxFrame.js).
   updateOrientation(s, phi, opacity) {
     const vX = dir(altaz({ ra: 0, dec: 0 }, s, phi), 1).normalize();
     const vY = dir(altaz({ ra: 90, dec: 0 }, s, phi), 1).normalize();

@@ -69,6 +69,8 @@ export class ParticleLoader {
 
     applyBodyOverrides(body, { ...settings, texturePath });
 
+    const merImage = image ? await this.loadTextureImage(`${texturePath}_mer`) : null;
+
     this.configs[body] = {
       body,
       isStarbox: false,
@@ -82,7 +84,8 @@ export class ParticleLoader {
       tint: settings.tint,
       fromPublicJson,
       hasTextureFile: Boolean(image),
-      image
+      image,
+      merImage
     };
     return this.configs[body];
   }

@@ -54,7 +54,7 @@ export class SolarSystemScene {
   this.catalog = catalog;
   this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   this.scene = new THREE.Scene();
-  this.scene.background = new THREE.Color(0x050a14);
+  this.scene.background = new THREE.Color(0x010204);
 
   this.orbitCamera = new OrbitCamera();
   this.camera = this.orbitCamera.camera;

@@ -3,13 +3,67 @@ import { D, clamp, lerp, ang } from "../../core/math.js";
 import { eq, altaz, getTargetAltAz } from "../../core/astronomy/index.js";
 import { makeSprite } from "./spriteCanvas.js";
 import { StarboxCube } from "./StarboxCube.js";
-import { drawMoon, drawSun, drawPlanet } from "./bodyPainters.js";
+import { drawMoon, drawSun, drawPlanet, drawPlanetEmissive, drawMoonEmissive, drawSunEmissive } from "./bodyPainters.js";
+import { Bloom } from "./Bloom.js";
 import { updateComets } from "./cometSprites.js";
 import { createReticle, createCardinalLabels, createGuideLine, updateGuideLine } from "./guides.js";
 import { pickSky } from "./picking.js";
 import { dir } from "./projection.js";
 
 const MIN_PLANET_DISC_DEG = 0.4;
+
+const DAY_SKY = [0.471, 0.655, 1.0];
+const WARM_AMBER = [1.0, 0.6, 0.28];
+const WARM_ROSE = [0.9, 0.36, 0.5];
+const smooth01 = (x) => x * x * (3 - 2 * x);
+
+const blankCache = new WeakMap();
+function isBlankImage(img) {
+  if (!img || !img.width) return true;
+  if (blankCache.has(img)) return blankCache.get(img);
+  let blank = false;
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    blank = true;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { blank = false; break; }
+  } catch {
+    blank = false; 
+  }
+  blankCache.set(img, blank);
+  return blank;
+}
+
+let loggedSun = false;
+function pickSunCfg(cfgs) {
+  if (!cfgs) return undefined;
+  let chosen = cfgs.sun;
+  if (!chosen?.image || isBlankImage(chosen.image)) {
+    const alt = Object.entries(cfgs).find(([k, v]) => k !== "sun" && /sun/i.test(k) && v?.image && !isBlankImage(v.image));
+    if (alt) chosen = alt[1];
+  }
+  if (!loggedSun) {
+    loggedSun = true;
+    let stats = "n/a";
+    try {
+      const im = chosen?.image;
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, 32, 32);
+      const d = g.getImageData(0, 0, 32, 32).data;
+      let n = 0, r = 0, gg = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 8) { n++; r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+      stats = n ? `opaque=${((n / 1024) * 100).toFixed(0)}% avgRGB=${(r / n) | 0},${(gg / n) | 0},${(b / n) | 0}` : "none";
+    } catch {}
+    console.info("[sky] sun cfg: material=", chosen?.material, "uv=", JSON.stringify(chosen?.uv), "pixels:", stats);
+    console.info("[sky] particle config keys:", Object.keys(cfgs), "| sun image:", chosen?.image ? `${chosen.image.width}x${chosen.image.height}` : "none", "| blank:", isBlankImage(chosen?.image));
+  }
+  return chosen;
+}
 
 const planetBillboardScale = (body) => (body.billboardSize?.[0] || body.size) / 4;
 
@@ -19,6 +73,7 @@ export class SkyScene {
     this.particleLoader = particleLoader;
     this.catalog = catalog;
     this.ren = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true });
+    this.bloom = new Bloom(this.ren, { threshold: 1.5, strength: 0.6, whiten: 0.06 });
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(70, 1, 0.1, 1000);
     this.cam.rotation.order = "YXZ";
@@ -33,8 +88,14 @@ export class SkyScene {
     this.starbox = new StarboxCube(this.scene, particleLoader);
 
     this.SUN = makeSprite(this.scene, 128, 128, 1);
+    this.SUN_E = makeSprite(this.scene, 128, 128, 1.1);
+    this.SUN_E.s.material.blending = THREE.AdditiveBlending;
     this.MOON = makeSprite(this.scene, 128, 128, 3);
+    this.MOON_E = makeSprite(this.scene, 128, 128, 3.1);
+    this.MOON_E.s.material.blending = THREE.AdditiveBlending;
+    this.MOON_E.s.visible = false;
     this.PS = {};
+    this.PE = {}; // emissive layers of the planets (MER green channel)
     this.CS = {};
     this.planetList = null;
     this.cometList = null;
@@ -77,12 +138,17 @@ export class SkyScene {
     );
   }
 
-  // The catalog returns a new array after each change. A new array triggers one sprite sync.
   syncBodies(catalog) {
     const planets = catalog.planets();
     if (planets !== this.planetList) {
       this.planetList = planets;
       this.reconcileSprites(this.PS, planets, () => makeSprite(this.scene, 64, 64, 2));
+      this.reconcileSprites(this.PE, planets, () => {
+        const layer = makeSprite(this.scene, 64, 64, 2.1);
+        layer.s.material.blending = THREE.AdditiveBlending;
+        layer.s.visible = false;
+        return layer;
+      });
     }
     const comets = catalog.comets();
     if (comets !== this.cometList) {
@@ -109,7 +175,6 @@ export class SkyScene {
     for (const key of keys) sprites[key] ??= create();
   }
 
-  // A custom body has no loaded particle file. It borrows the image of a stock body and keeps its own material and tint.
   bodyConfig(catalog, cfgs, body) {
     if (!cfgs || !catalog.isCustom(body.key)) return cfgs?.[body.key];
     const donor =
@@ -121,9 +186,22 @@ export class SkyScene {
   }
 
   updateBackground(sunAlt) {
-    const f = clamp((sunAlt + 12) / 18, 0, 1);
-    const sm = f * f * (3 - 2 * f);
-    this.bg.setRGB(lerp(0.02, 0.38, sm), lerp(0.03, 0.62, sm), lerp(0.07, 0.92, sm));
+    const sm = smooth01(clamp((sunAlt + 14) / 22, 0, 1));
+    let r = DAY_SKY[0] * sm;
+    let g = DAY_SKY[1] * sm;
+    let b = DAY_SKY[2] * sm;
+
+    const bell = Math.exp(-((sunAlt / 4.5) ** 2));
+    const gate = clamp((sunAlt + 9) / 3, 0, 1) * clamp((10 - sunAlt) / 4, 0, 1);
+    const w = bell * gate * 0.6;
+    if (w > 0.001) {
+      const rose = clamp((0 - sunAlt) / 6, 0, 1); 
+      const lum = 0.25 + 0.75 * sm; 
+      r = lerp(r, lerp(WARM_AMBER[0], WARM_ROSE[0], rose) * lum, w);
+      g = lerp(g, lerp(WARM_AMBER[1], WARM_ROSE[1], rose) * lum, w);
+      b = lerp(b, lerp(WARM_AMBER[2], WARM_ROSE[2], rose) * lum, w);
+    }
+    this.bg.setRGB(r, g, b, THREE.SRGBColorSpace);
     this.scene.background = this.bg;
   }
 
@@ -175,28 +253,45 @@ export class SkyScene {
 
     this.updateBackground(su.alt);
     this.groundMat.opacity = xray ? 0.25 : 1.0;
-    this.starbox.updateOrientation(s, phi, s.night);
+    const starOpacity = Math.max(s.night, smooth01(clamp((-su.alt - 6) / 6, 0, 1)));
+    this.starbox.updateOrientation(s, phi, starOpacity);
 
     this.SUN.s.position.copy(dir(su, 100));
-    this.SUN.s.scale.setScalar(ang(drawSun(this.SUN, cfgs?.sun, disc), 100));
+    const sunCfg = pickSunCfg(cfgs);
+    this.SUN.s.scale.setScalar(ang(drawSun(this.SUN, sunCfg, disc, su.alt), 100));
+    this.SUN_E.s.position.copy(this.SUN.s.position);
+    this.SUN_E.s.scale.copy(this.SUN.s.scale);
+    drawSunEmissive(this.SUN_E, this.SUN, sunCfg);
 
     for (const p of planets) {
       const sprite = this.PS[p.key];
       if (!pa[p.key]) {
         sprite.s.visible = false;
         sprite.s.material.opacity = 0;
+        if (this.PE[p.key]) this.PE[p.key].s.visible = false;
         continue;
       }
       sprite.s.visible = true;
       sprite.s.position.copy(dir(pa[p.key], 99));
-      drawPlanet(sprite, p, this.bodyConfig(catalog, cfgs, p), s, su.alt);
+      const pcfg = this.bodyConfig(catalog, cfgs, p);
+      drawPlanet(sprite, p, pcfg, s, su.alt);
       const discDeg = Math.max(md * planetBillboardScale(p) * 2, MIN_PLANET_DISC_DEG);
       sprite.discDeg = discDeg; // read by picking
       sprite.s.scale.setScalar(ang(discDeg, 99));
+
+      const layer = this.PE[p.key];
+      if (layer) {
+        layer.s.position.copy(sprite.s.position);
+        layer.s.scale.copy(sprite.s.scale);
+        layer.s.visible = drawPlanetEmissive(layer, p, pcfg, sprite.s.material.opacity);
+      }
     }
 
     this.MOON.s.position.copy(dir(mo, 98));
     this.MOON.s.scale.setScalar(ang(drawMoon(this.MOON, cfgs?.moon, s, disc), 98));
+    this.MOON_E.s.position.copy(this.MOON.s.position);
+    this.MOON_E.s.scale.copy(this.MOON.s.scale);
+    this.MOON_E.s.visible = drawMoonEmissive(this.MOON_E, cfgs?.moon, s);
 
     this.updateReticle(trackedTarget, s, phi, disc);
 
@@ -214,7 +309,7 @@ export class SkyScene {
     }
     updateComets(this.CS, liveComets, this.cam, (C) => this.bodyConfig(catalog, cfgs, C), s, phi, pa.comets, su.alt);
 
-    this.ren.render(this.scene, this.cam);
+    this.bloom.render(this.scene, this.cam);
     return { su, mo, pa };
   }
 }
