@@ -1,9 +1,7 @@
 import * as THREE from "three";
 import { cos, sin } from "../../core/math.js";
-import { PLN, COMETS } from "../../config/index.js";
 import { cometOrbit, cometCalc, cometDt, planetOrbit } from "../../core/astronomy/index.js";
 import {
-
   COMET_SAMPLES,
   RING_SAMPLES,
   RING_AU,
@@ -14,8 +12,7 @@ import {
   TAIL_LENGTH,
   TAIL_WIDTH_RATIO,
   FOCUS_DISTANCE,
-  PICK_RADIUS_PX,
-  PREVIEW_OPACITY
+  PICK_RADIUS_PX
 } from "./solarSettings.js";
 import { makeLabel } from "./labelSprites.js";
 import { makeLine } from "./lineHelpers.js";
@@ -286,16 +283,5 @@ rebuild() {
       }
     }
     return best;
-  }
-  setFocus(key) {
-    const b = this.bodyByKey[key];
-    if (!b) return false;
-    this.focusKey = key;
-    this.orbitCamera.distanceGoal = FOCUS_DISTANCE[b.kind];
-    return true;
-  }
-  
-  updateCamera(dt) {
-    this.orbitCamera.update(dt, this.bodyByKey[this.focusKey].mesh.position);
   }
 }

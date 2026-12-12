@@ -62,7 +62,7 @@ function updateComet(sprite, camera, cfg, C, s, phi, ca, sunAlt) {
   const c = s.comets[C.key];
   paintCometTexture(sprite, C, cfg);
 
-  const op = c.bright * cometVisibility(c.bright, sunAlt);
+  const op = c.bright * cometVisibility(c.bright, sunAlt, C);
   sprite.s.visible = op > 0.002;
   sprite.s.material.opacity = op;
   if (!sprite.s.visible) return;

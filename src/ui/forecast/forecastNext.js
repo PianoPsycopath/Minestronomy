@@ -1,4 +1,4 @@
-import { $, el } from "../dom.js";
+import { $, el, esc } from "../dom.js";
 import { EVENT_KINDS, findNextEvents } from "../../forecast/index.js";
 import { getCalendarInfo } from "../../core/calendar.js";
 import { readObserver } from "../observer.js";
@@ -32,7 +32,7 @@ export function renderNextBar(panel) {
     const chip = el(
       "button",
       `fc-next-chip${d === panel.pinned ? " active" : ""}`,
-      `<b>${cal.monthShort} ${cal.dayOrd}, Y${cal.year}</b><span>${ev.title}</span><em>${d - from <= 0 ? "today" : `in ${d - from}d`}</em>`
+      `<b>${cal.monthShort} ${cal.dayOrd}, Y${cal.year}</b><span>${esc(ev.title)}</span><em>${d - from <= 0 ? "today" : `in ${d - from}d`}</em>`
     );
     chip.type = "button";
     chip.style.setProperty("--k", EVENT_KINDS[ev.kind].color);

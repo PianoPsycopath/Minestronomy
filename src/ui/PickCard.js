@@ -1,4 +1,4 @@
-import { $, compass } from "./dom.js";
+import { $, compass, esc } from "./dom.js";
 import { clamp } from "../core/math.js";
 import { calc, getTargetAltAz, zToLatitude, facingCommand } from "../core/astronomy/index.js";
 import { labelFor, describeTarget } from "./targets.js";
@@ -34,8 +34,8 @@ export class PickCard {
     ];
 
     card.innerHTML = `
-      <div class="pick-head"><strong>${title}</strong><button class="pick-x" type="button" aria-label="Close">×</button></div>
-      <div class="pick-body">${lines.map(l => `<div>${l}</div>`).join("")}</div>
+      <div class="pick-head"><strong>${esc(title)}</strong><button class="pick-x" type="button" aria-label="Close">×</button></div>
+      <div class="pick-body">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>
       <div class="pick-actions">
         ${hit ? `<button class="wii-pill-btn sm" data-act="lock" type="button">Lock on</button>` : ""}
         <button class="wii-pill-btn sm" data-act="tp" type="button">Copy /tp</button>

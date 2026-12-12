@@ -1,4 +1,4 @@
-import { el, compass } from "../dom.js";
+import { el, compass, esc } from "../dom.js";
 import { EVENT_KINDS, paintForecastGraphic } from "../../forecast/index.js";
 import { getTickInfo, hhmm12, hhmm24 } from "../../core/time.js";
 
@@ -10,7 +10,7 @@ export function visPill(v, long = false) {
 
 // Compact chip for the month view.
 export function buildEventChip(panel, ev) {
-  const chip = el("button", `fc-chip st-${ev.vis.state}`, `<i></i><span>${ev.title}</span>`);
+  const chip = el("button", `fc-chip st-${ev.vis.state}`, `<i></i><span>${esc(ev.title)}</span>`);
   chip.type = "button";
   chip.style.setProperty("--k", EVENT_KINDS[ev.kind].color);
   chip.title = `${ev.title} • ${hhmm12(ev.t - Math.floor(ev.t))} • ${ev.sub}`;
@@ -28,12 +28,12 @@ export function buildEventCard(panel, ev) {
     `fc-card st-${ev.vis.state}`,
     `<canvas class="fc-art" width="96" height="96"></canvas>
      <div class="fc-card-body">
-       <div class="fc-card-title">${ev.title}</div>
+       <div class="fc-card-title">${esc(ev.title)}</div>
        <div class="fc-card-meta"><span>${hhmm12(ev.t - Math.floor(ev.t))}</span>${visPill(ev.vis)}</div>
      </div>`
   );
   card.style.setProperty("--k", EVENT_KINDS[ev.kind].color);
-  paintForecastGraphic(card.querySelector(".fc-art"), ev);
+  paintForecastGraphic(card.querySelector(".fc-art"), ev, panel.catalog);
   card.onclick = e => {
     e.stopPropagation();
     panel.app.tracker.focusOnEvent(ev);
@@ -49,8 +49,8 @@ export function buildEventDetail(panel, ev) {
     `side-ev st-${ev.vis.state}`,
     `<canvas class="fc-art lg" width="96" height="96"></canvas>
      <div class="side-ev-body">
-       <div class="fc-card-title">${ev.title}</div>
-       <div class="fc-card-sub">${ev.sub}</div>
+       <div class="fc-card-title">${esc(ev.title)}</div>
+       <div class="fc-card-sub">${esc(ev.sub)}</div>
        <div class="fc-card-meta"><span>${hhmm12(tf)} (${hhmm24(tf)})</span></div>
        <div>${visPill(ev.vis, true)}</div>
        <div class="side-actions">
@@ -60,7 +60,7 @@ export function buildEventDetail(panel, ev) {
      </div>`
   );
   card.style.setProperty("--k", EVENT_KINDS[ev.kind].color);
-  paintForecastGraphic(card.querySelector(".fc-art"), ev);
+  paintForecastGraphic(card.querySelector(".fc-art"), ev, panel.catalog);
 
   card.querySelector('[data-act="sky"]').onclick = () => panel.app.tracker.focusOnEvent(ev);
   const copy = card.querySelector('[data-act="copy"]');

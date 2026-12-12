@@ -7,6 +7,7 @@ export function applyBodyOverrides(body, { texturePath, material, size, uv, tint
     PLN[body].texture = texturePath;
     PLN[body].material = material;
     PLN[body].billboardSize = size;
+    if (Number.isFinite(size?.[0])) PLN[body].size = size[0];
     PLN[body].tint = tint;
     PLN[body].col = `${Math.round(tint[0] * 255)},${Math.round(tint[1] * 255)},${Math.round(tint[2] * 255)}`;
   } else if (COMETS[body]) {

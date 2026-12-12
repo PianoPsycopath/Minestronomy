@@ -37,9 +37,7 @@ export const PACK_LIGHTING = {
 export const ENV_TEXTURE_SETS = {
   "textures/environment/sunAstrum": { color: "sunAstrum", mer: "#00FF00" },
   "textures/environment/moon_phasesASTRUM": { color: "moon_phasesASTRUM", mer: "moon_phasesASTRUM_mer" },
-  // NOTE: base/ has color "sunAstrum" here, not "planet". This looks like a copy-paste slip in the pack.
-  // It is mirrored on purpose so the export matches base/. Change both together if it gets fixed.
-  "textures/environment/planet": { color: "sunAstrum", mer: "#00FF00" }
+  "textures/environment/planet": { color: "planet", mer: "planet_mer" }
 };
 
 // Files that the editor does not author. They are copied unchanged from base/ into every export.
@@ -64,12 +62,16 @@ export const STATIC_PACK_FILES = [
 
   // Metalness / emissive / roughness maps, hand-authored in the pack.
   "textures/environment/moon_phasesASTRUM_mer.png",
+  "textures/environment/planet_mer.png",
   ...FACE_KEYS.map(f => `textures/normal_${f}_mer.png`),
   ...FACE_KEYS.map(f => `textures/const_${f}_mer.png`)
 ];
 
 // Files that are only used when the editor has no texture of its own. The editor wins when it has one.
 export const FALLBACK_PACK_FILES = FACE_KEYS.map(f => `textures/const_${f}.png`);
+
+// Generated files referenced by player.entity.json that base/ omits.
+export const EXPORT_ONLY_FILES = ["render_controllers/star.render_controller.json"];
 
 // Materials derive from a parent: "child:parent". Follow the chain to see whether it ends in particles_add.
 export function isAdditiveMaterial(name) {

@@ -2,8 +2,10 @@ import { CONJ_RADIUS } from "./settings.js";
 import { PLN } from "../config/index.js";
 import { clamp } from "../core/math.js";
 
+const planetCol = (catalog, key, fallback) => (catalog?.get(key) ?? PLN[key])?.col || fallback;
+
 // Draws the 96 by 96 pixel icon of an event card.
-export function paintForecastGraphic(canvas, ev) {
+export function paintForecastGraphic(canvas, ev, catalog) {
   const g = canvas.getContext("2d");
   const w = canvas.width;
   const h = canvas.height;
@@ -63,7 +65,7 @@ export function paintForecastGraphic(canvas, ev) {
     g.beginPath();
     g.arc(cx - 10, cy + 8, 18, 0, Math.PI * 2);
     g.fill();
-    glowDot(cx + 16, cy - 14, PLN[ev.planet]?.col || "255,120,80", 16, 7);
+    glowDot(cx + 16, cy - 14, planetCol(catalog, ev.planet, "255,120,80"), 16, 7);
   } else if (ev.kind === "pp") {
     // Draw each planet with its CONJ_RADIUS circle at the true relative sky position.
     const offs = ev.offsets || [];
@@ -80,10 +82,10 @@ export function paintForecastGraphic(canvas, ev) {
       g.arc(x, y, rr, 0, Math.PI * 2);
       g.stroke();
       g.setLineDash([]);
-      glowDot(x, y, PLN[o.planet]?.col || "255,220,150", Math.max(rr * 1.1, 6), Math.max(2.5, rr * 0.35));
+      glowDot(x, y, planetCol(catalog, o.planet, "255,220,150"), Math.max(rr * 1.1, 6), Math.max(2.5, rr * 0.35));
     }
   } else {
-    const col = PLN[ev.planet]?.col || "255,220,150";
+    const col = planetCol(catalog, ev.planet, "255,220,150");
     g.strokeStyle = "rgba(255,255,255,0.35)";
     g.lineWidth = 2;
     g.beginPath();

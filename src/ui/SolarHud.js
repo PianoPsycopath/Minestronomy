@@ -55,10 +55,16 @@ export class SolarHud {
     for (const body of this.scene.bodies) {
       const row = el("button", "find-row");
       row.type = "button";
-      row.innerHTML = `<span class="sw-dot" style="background:${body.color}"></span><span class="find-name">${body.label}</span><span class="find-alt">—</span>`;
+      const dot = el("span", "sw-dot");
+      dot.style.background = body.color;
+      const name = el("span", "find-name");
+      name.textContent = body.label;
+      const readout = el("span", "find-alt");
+      readout.textContent = "—";
+      row.append(dot, name, readout);
       row.onclick = () => this.focus(body.key);
       list.appendChild(row);
-      this.rows.push({ key: body.key, row, readout: row.querySelector(".find-alt") });
+      this.rows.push({ key: body.key, row, readout });
     }
   }
 
@@ -103,10 +109,17 @@ export class SolarHud {
 
     const info = scene.describe(scene.focusKey);
     if (!info) return;
-    $("solarInfo").innerHTML = `
-      <strong>${info.label}</strong>
-      <div>Sun distance: ${info.sunAu.toFixed(3)} AU</div>
-      <div>Earth distance: ${info.earthAu.toFixed(3)} AU</div>
-      <div>Light time from Sun: ${lightTime(info.sunAu)}</div>`;
+    const title = document.createElement("strong");
+    title.textContent = info.label;
+    const lines = [
+      `Sun distance: ${info.sunAu.toFixed(3)} AU`,
+      `Earth distance: ${info.earthAu.toFixed(3)} AU`,
+      `Light time from Sun: ${lightTime(info.sunAu)}`
+    ].map(text => {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div;
+    });
+    $("solarInfo").replaceChildren(title, ...lines);
   }
 }

@@ -1,5 +1,5 @@
 import { cos, clamp, lerp } from "../../core/math.js";
-import { BODY_SPRITE_HALF_PX } from "../../config/constants.js";
+import { BODY_SPRITE_HALF_PX } from "../../config/index.js";
 import { applyMaterialBlending } from "./spriteCanvas.js";
 
 const FALLBACK_BODY_RADIUS_PX = BODY_SPRITE_HALF_PX - 1;

@@ -8,10 +8,10 @@ export const PLN = {
     tint: [0.85, 0.82, 0.78],
     texture: "textures/environment/planet",
     material: "starfield:sun_moon",
-    // Zoomed (spyglass) version, drawn additively. Mirrors base/particles/zmercury.particle.json.
+    // Zoomed (spyglass) version. Mirrors base/particles/zmercury.particle.json.
     hires: {
       texture: "textures/environment/planet_mercury",
-      material: "particles_add",
+      material: "particles_alpha",
       size: 4,
       tint: [1.0, 1.0, 1.0]
     }
@@ -25,10 +25,10 @@ export const PLN = {
     tint: [1.0, 0.97, 0.88],
     texture: "textures/environment/planet",
     material: "starfield:sun_moon",
-    // Zoomed (spyglass) version, drawn additively. Mirrors base/particles/zvenus.particle.json.
+    // Zoomed (spyglass) version. Mirrors base/particles/zvenus.particle.json.
     hires: {
       texture: "textures/environment/planet_venus",
-      material: "particles_add",
+      material: "particles_alpha",
       size: 6,
       tint: [1.0, 1.0, 1.0]
     }
@@ -42,10 +42,10 @@ export const PLN = {
     tint: [1.0, 0.35, 0.2],
     texture: "textures/environment/planet",
     material: "starfield:sun_moon",
-    // Zoomed (spyglass) version, drawn additively. Mirrors base/particles/zmars.particle.json.
+    // Zoomed (spyglass) version. Mirrors base/particles/zmars.particle.json.
     hires: {
       texture: "textures/environment/planet_mars",
-      material: "particles_add",
+      material: "particles_alpha",
       size: 5,
       tint: [1.0, 1.0, 1.0]
     }
@@ -59,10 +59,10 @@ export const PLN = {
     tint: [1.0, 0.92, 0.8],
     texture: "textures/environment/planet",
     material: "starfield:sun_moon",
-    // Zoomed (spyglass) version, drawn additively. Mirrors base/particles/zjupiter.particle.json.
+    // Zoomed (spyglass) version. Mirrors base/particles/zjupiter.particle.json.
     hires: {
       texture: "textures/environment/planet_jupiter",
-      material: "particles_add",
+      material: "starfield:sun_moon",
       size: 7,
       tint: [1.0, 1.0, 1.0]
     }
@@ -76,10 +76,10 @@ export const PLN = {
     tint: [1.0, 0.88, 0.6],
     texture: "textures/environment/planet",
     material: "starfield:sun_moon",
-    // Zoomed (spyglass) version, drawn additively. Mirrors base/particles/zsaturn.particle.json.
+    // Zoomed (spyglass) version. Mirrors base/particles/zsaturn.particle.json.
     hires: {
       texture: "textures/environment/planet_saturn",
-      material: "particles_add",
+      material: "particles_alpha",
       size: 9,
       tint: [1.0, 1.0, 1.0]
     }

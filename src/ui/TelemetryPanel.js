@@ -26,7 +26,7 @@ function cometLines(s, su, pa, catalog) {
       const c = s.comets[C.key];
       if (!c.on) return `${C.short} dormant  returns in ${formatSpan(cometDaysToPerihelion(C, s.t))}`;
       const ca = pa.comets[C.key];
-      const cvis = cometVisibility(c.bright, su.alt);
+      const cvis = cometVisibility(c.bright, su.alt, C);
       return `${C.short} alt ${f1(ca.alt)} az ${f1(ca.az)}  ${f1(c.dist, 2)}AU sun ${f1(c.r, 2)}AU br ${f1(c.bright, 2)} vis ${f1(cvis, 2)} Δ${f1(c.dt, 0)}d`;
     })
     .join("\n");

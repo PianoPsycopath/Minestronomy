@@ -6,7 +6,7 @@ import { cometKeyOf } from "../../forecast/bodyFilter.js";
 const FIELDS = {
   start: ["start", "d0", "from", "t0", "a"],
   end: ["end", "d1", "to", "t1", "b"],
-  peak: ["peak", "tPeak", "tp", "best"]
+  peak: ["peakT", "peak", "tPeak", "tp", "best"]
 };
 
 const PHASE_WORD = { start: "window opens", peak: "peak", end: "window closes" };
@@ -48,10 +48,9 @@ function dayText(d, withYear) {
   return withYear ? `${c.monthShort} ${c.dayOrd}, Y${c.year}` : `${c.monthShort} ${c.dayOrd}`;
 }
 
-// The single call point for the sky jump. Use cometBestView here if the camera must change too.
+// Jumps to the comet's peak view in the sky and locks the camera on it.
 function showInSky(panel, c) {
-  panel.app.tabs.switchTab("sky");
-  panel.app.tracker.trackObject({ type: "comet", comet: c.key });
+  panel.app.tracker.focusCometSpan({ key: c.key, peakT: c.peak ?? c.start + 0.5 });
 }
 
 function buildRow(panel, c, lines, onMain) {
@@ -60,7 +59,17 @@ function buildRow(panel, c, lines, onMain) {
 
   const main = el("button", "fc-cm-main");
   main.type = "button";
-  main.innerHTML = `<span class="fc-cm-dot"></span><span class="fc-cm-text"><b>${c.label}</b>${lines.map(t => `<small>${t}</small>`).join("")}</span>`;
+  const dot = el("span", "fc-cm-dot");
+  const text = el("span", "fc-cm-text");
+  const bold = document.createElement("b");
+  bold.textContent = c.label;
+  text.appendChild(bold);
+  for (const line of lines) {
+    const small = document.createElement("small");
+    small.textContent = line;
+    text.appendChild(small);
+  }
+  main.append(dot, text);
   main.onclick = onMain;
 
   const track = el("button", "find-fc fc-cm-track");
@@ -102,7 +111,9 @@ export function paintCometMarkers(panel, board) {
         b.type = "button";
         b.style.setProperty("--c", c.color);
         b.title = `${c.label} comet ${PHASE_WORD[phase]}, ${dayText(day)}`;
-        b.innerHTML = `<i></i><span>${c.label}</span>`;
+        const name = document.createElement("span");
+        name.textContent = c.label;
+        b.append(document.createElement("i"), name);
         // A marker click pins the day. It must not also set the sky date.
         b.onclick = e => {
           e.stopPropagation();
@@ -159,12 +170,6 @@ export function renderCometDay(panel) {
   const side = $("fcSide");
   if (!side || !panel.ctx) return;
 
-  const old = side.querySelector(".side-comets");
-  if (old) {
-    const head = old.previousElementSibling;
-    if (head?.classList.contains("side-sec")) head.remove();
-    old.remove();
-  }
   side.querySelector(".fc-cm-day")?.remove();
 
   const d = Number.isFinite(panel.hover) ? panel.hover : Number.isFinite(panel.pinned) ? panel.pinned : panel.ctx.todayDay;

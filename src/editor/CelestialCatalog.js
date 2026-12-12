@@ -103,6 +103,9 @@ export class CelestialCatalog {
       const last = path[path.length - 1];
       if (Object.is(owner[last], value)) continue;
       owner[last] = value;
+      if (entry.kind === "planet" && path.length === 1 && last === "size") {
+        entry.billboardSize = [value, value];
+      }
       changed = true;
     }
     if (changed) this.emit("edit", key);

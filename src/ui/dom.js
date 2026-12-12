@@ -7,6 +7,9 @@ export function el(tag, cls, html) {
   return n;
 }
 
+const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const esc = s => String(s).replace(/[&<>"']/g, c => ESC_MAP[c]);
+
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 export const compass = az => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
 

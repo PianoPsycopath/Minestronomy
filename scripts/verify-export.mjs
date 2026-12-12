@@ -85,7 +85,7 @@ for (const [label, rawJsons] of runs) {
     exportedPaths.add(p);
     const basePath = path.join(BASE, p);
     if (!fs.existsSync(basePath)) {
-      if (cfg.EXPORT_ONLY_FILES.includes(p)) { if (label === runs[0][0]) console.log(`  note ${p} is not in base/ (listed in EXPORT_ONLY_FILES)`); continue; }
+      if ((cfg.EXPORT_ONLY_FILES ?? []).includes(p)) { if (label === runs[0][0]) console.log(`  note ${p} is not in base/ (listed in EXPORT_ONLY_FILES)`); continue; }
       fail(`${p} is exported but does not exist in base/`); continue;
     }
     const d = diff(canon(JSON.parse(JSON.stringify(data))), canon(readJson(basePath)));

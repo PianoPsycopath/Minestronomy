@@ -1,3 +1,5 @@
+export const BODY_SPRITE_HALF_PX = 64;
+
 // Sun and moon defaults. Values mirror base/particles/sun.particle.json and moon.particle.json.
 export const CELESTIAL_DEFAULTS = {
   sun: {

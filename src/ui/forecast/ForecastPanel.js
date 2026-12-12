@@ -164,7 +164,9 @@ export class ForecastPanel {
       for (const item of g.items) {
         const chip = el("button", "wii-seg fc-body-chip active");
         chip.type = "button";
-        chip.innerHTML = `<span class="sw-dot" style="background:${item.color}"></span>${item.label}`;
+        const dot = el("span", "sw-dot");
+        dot.style.background = item.color;
+        chip.append(dot, document.createTextNode(item.label));
         chip.onclick = () => this.toggleBody(g.id, item.key);
         box.appendChild(chip);
         this.bodyChips.push({ group: g.id, key: item.key, text: item.label.toLowerCase(), chip });
@@ -341,7 +343,7 @@ export class ForecastPanel {
     this.comets = spans.map(span => readSpan(span, this.catalog)).filter(Boolean);
 
     this.renderRangeLabel(range);
-    this.ctx = { view: this.view, g0, g1, m0, m1, byDay: groupByDay(events), spans: [], Z, phi, todayDay: Math.floor(t) };
+    this.ctx = { view: this.view, g0, g1, m0, m1, byDay: groupByDay(events), Z, phi, todayDay: Math.floor(t) };
 
     const board = $("fcBoard");
     if (play) this.motion.before(motion.kind);
