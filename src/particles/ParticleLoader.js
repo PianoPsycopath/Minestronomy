@@ -24,9 +24,13 @@ export class ParticleLoader {
   async loadAll() {
     const bodies = ["sun", "moon", ...Object.keys(PLN), ...Object.keys(COMETS)];
     const faces = Object.keys(STARBOX_FACES);
+    const hiresTextures = Object.values(PLN)
+      .map(p => p.hires?.texture)
+      .filter(Boolean);
     await Promise.all([
       ...bodies.map(b => this.loadBodyParticle(b)),
-      ...faces.map(f => this.loadStarboxFaceParticle(f))
+      ...faces.map(f => this.loadStarboxFaceParticle(f)),
+      ...hiresTextures.map(t => this.loadTextureImage(t))
     ]);
     return {
       configs: this.configs,

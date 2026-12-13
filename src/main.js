@@ -12,7 +12,7 @@ async function bootstrap() {
   const catalog = new CelestialCatalog();
 
   const skyScene = new SkyScene(document.getElementById("c"), particleLoader, catalog);
-  const solarScene = new SolarSystemScene(document.getElementById("solarCanvas"), catalog);
+  const solarScene = new SolarSystemScene(document.getElementById("solarCanvas"), catalog, particleLoader);
   const ui = new UIController(skyScene, particleLoader, solarScene);
 
   if (import.meta.env.DEV) window.app = ui;

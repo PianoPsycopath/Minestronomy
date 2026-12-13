@@ -43,7 +43,7 @@ export class SolarHud {
       if (window.confirm("Reset all bodies to defaults? Custom bodies are deleted.")) this.catalog.resetAll();
     };
 
-    this.scene.onPick = key => this.focus(key);
+    this.scene.onPick = key => this.focus(key, { keepCloseZoom: true });
     this.catalog.subscribe(event => this.onCatalogChange(event));
     this.select(this.selectedKey);
   }
@@ -77,13 +77,14 @@ export class SolarHud {
   }
 
   // Selection and camera focus differ. A dormant comet can be edited but cannot take the camera.
-  focus(key) {
-    this.scene.setFocus(key);
+  focus(key, options) {
+    this.scene.setFocus(key, options);
     this.select(key);
   }
 
   select(key) {
     this.selectedKey = key;
+    this.scene.setSelected(key);
     this.inspector.show(key);
     this.syncActions();
     this.update();
