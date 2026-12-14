@@ -80,6 +80,8 @@ export class SolarSystemScene {
 
     this.pos = {};
     this.brightness = {};
+    this.cometGate = {};
+    this.cometTailNorm = {};
     this.bodies = [];
     this.bodyByKey = {};
     this.orbits = [];
@@ -116,7 +118,16 @@ export class SolarSystemScene {
       this.particleLoader,
       this.lineResolution
     );
-    Object.assign(this, { bodies, bodyByKey: byKey, orbits, glow, pos: {}, brightness: {} });
+    Object.assign(this, {
+      bodies,
+      bodyByKey: byKey,
+      orbits,
+      glow,
+      pos: {},
+      brightness: {},
+      cometGate: {},
+      cometTailNorm: {}
+    });
     if (!byKey[this.focusKey]) this.focusKey = "sun";
     if (!byKey[this.selectedKey]) this.selectedKey = this.focusKey;
     this.layout();
@@ -225,6 +236,9 @@ export class SolarSystemScene {
       const o = cometOrbit(comet, s.t);
       this.pos[comet.key] = { x: o.hx, y: o.hy, z: o.hz };
       this.bodyByKey[comet.key].active = o.on;
+      this.cometGate[comet.key] = o.gate;
+      // Normalized physical tail factor driven purely by distance from the Sun r.
+      this.cometTailNorm[comet.key] = o.tailSize / 174;
       this.brightness[comet.key] = cometCalc(comet, s.t, s.ls, s.er).bright;
     }
 
@@ -316,7 +330,7 @@ export class SolarSystemScene {
     return cubeVh * 0.68;
   }
 
-  updateCometTail(b, br) {
+  updateCometTail(b, tailNorm, gate) {
     this.awayDir.copy(b.marker.position).normalize();
     this.toCamDir.copy(this.camera.position).sub(b.marker.position).normalize();
     this.rightDir.crossVectors(this.awayDir, this.toCamDir);
@@ -327,11 +341,11 @@ export class SolarSystemScene {
       this.tailBasis.makeBasis(this.rightDir, this.awayDir, this.normalDir);
       b.tail.quaternion.setFromRotationMatrix(this.tailBasis);
     }
-    const length = TAIL_LENGTH * (0.35 + 0.75 * br) * (b.entry.sizeScale ?? 1);
+    const length = Math.max(0.05, TAIL_LENGTH * tailNorm);
     const fore = Math.min(1, Math.max(0, (sinTheta - 0.05) / 0.25));
     b.tail.position.copy(b.marker.position);
     b.tail.scale.set(length * TAIL_WIDTH_RATIO, length, 1);
-    b.tail.material.opacity = (0.45 + 0.55 * br) * fore;
+    b.tail.material.opacity = 0.9 * gate * fore;
   }
 
   updateMarkers(s) {
@@ -389,14 +403,16 @@ export class SolarSystemScene {
         this.glow.scale.set(glowScale, glowScale, 1);
       } else if (b.kind === "comet") {
         const br = this.brightness[b.key] ?? 0;
+        const gate = this.cometGate[b.key] ?? 0;
+        const tailNorm = this.cometTailNorm[b.key] ?? 0;
         const cometZoom = b === selectedAndFocused ? smoothSpan(distance, 3.5, 1.2) : 0;
-        const comaVh = b.size * COMET_COMA_SCREEN_SIZE * (0.65 + 0.45 * br) * selScale * (1 + cometZoom * 0.8);
+        const comaVh = b.size * COMET_COMA_SCREEN_SIZE * (0.65 + 0.45 * gate) * selScale * (1 + cometZoom * 0.8);
         b.marker.visible = true;
-        b.marker.material.opacity = 0.55 + 0.45 * br;
+        b.marker.material.opacity = (0.4 + 0.6 * Math.max(gate, br)) * gate;
         b.marker.scale.set(comaVh * NDC_PER_VH, comaVh * NDC_PER_VH, 1);
         b.screenVh = comaVh;
         visualHalfVh = comaVh * 0.36;
-        this.updateCometTail(b, br);
+        this.updateCometTail(b, tailNorm, gate);
       } else if (b.kind === "moon") {
         const baseVh = b.size * BODY_SCREEN_SIZE * selScale;
         const spyglass =

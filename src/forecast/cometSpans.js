@@ -1,6 +1,27 @@
 import { COMET_MIN_BRIGHT } from "./settings.js";
-import { altaz, cometCalc, cometVisibility, eq, solarTerms, zToLatitude } from "../core/astronomy/index.js";
+import { COMET_BASE } from "../config/index.js";
+import {
+  altaz,
+  cometCalc,
+  cometElements,
+  cometVisibility,
+  eq,
+  solarTerms,
+  zToLatitude
+} from "../core/astronomy/index.js";
 import { clamp } from "../core/math.js";
+
+// Exact analytical half-window (days from perihelion) during which a comet is inside its solar sublimation radius.
+function activeHalfSpanDays(C) {
+  const activeRadius = C.activeRadius ?? COMET_BASE.activeRadius;
+  const { a, e } = cometElements(C);
+  const halfPeriod = Math.floor(C.period / 2);
+  if (e < 1e-6 || a * (1 + e) <= activeRadius) return halfPeriod;
+  const cosE = clamp((1 - activeRadius / a) / e, -1, 1);
+  const E = Math.acos(cosE);
+  const M = E - e * Math.sin(E);
+  return Math.min(halfPeriod, Math.ceil((M / (Math.PI * 2)) * C.period) + 2);
+}
 
 // The score is high when the comet is bright, above the horizon, and the sky is dark.
 function cometSky(C, t, phi) {
@@ -28,7 +49,6 @@ function peakCacheOf(catalog) {
 }
 
 // Finds the best moment to see a comet between days d0 and d1 (inclusive).
-// A coarse pass covers the span. Two finer passes follow.
 export function cometBestView(key, d0, d1, Z, catalog) {
   const cache = peakCacheOf(catalog);
   const ck = `${key}|${d0}|${d1}|${Z}`;
@@ -59,30 +79,39 @@ export function cometBestView(key, d0, d1, Z, catalog) {
   return out;
 }
 
-// For each day, the scan samples the comet at noon.
+// Evaluates only the perihelion passages whose active sublimation span overlaps [d0, d1).
 export function findCometSpans(d0, d1, Z, catalog) {
-  // Scan past the edges, so a span that crosses an edge keeps its true length.
-  const LIM = 900;
   const spans = [];
   for (const C of catalog.comets()) {
     const key = C.key;
-    let seg = null;
-    const push = () => {
-      if (seg && seg.d1 >= d0 && seg.d0 < d1) spans.push(seg);
-      seg = null;
-    };
-    for (let d = d0 - LIM; d < d1 + LIM; d++) {
-      const { ls, er } = solarTerms(d + 0.5);
-      const b = cometCalc(C, d + 0.5, ls, er).bright;
-      if (b > COMET_MIN_BRIGHT) {
-        if (!seg) seg = { key, d0: d, d1: d, bright: b };
-        else {
-          seg.d1 = d;
-          seg.bright = Math.max(seg.bright, b);
-        }
-      } else push();
+    const w = activeHalfSpanDays(C);
+    const nMin = Math.floor((d0 - w - C.perihelionDay) / C.period);
+    const nMax = Math.ceil((d1 + w - C.perihelionDay) / C.period);
+
+    for (let n = nMin; n <= nMax; n++) {
+      const center = C.perihelionDay + n * C.period;
+      const startDay = Math.floor(center - w);
+      const endDay = Math.ceil(center + w);
+      if (endDay < d0 || startDay >= d1) continue;
+
+      let seg = null;
+      const push = () => {
+        if (seg && seg.d1 >= d0 && seg.d0 < d1) spans.push(seg);
+        seg = null;
+      };
+      for (let d = startDay; d <= endDay; d++) {
+        const { ls, er } = solarTerms(d + 0.5);
+        const b = cometCalc(C, d + 0.5, ls, er).bright;
+        if (b > COMET_MIN_BRIGHT) {
+          if (!seg) seg = { key, d0: d, d1: d, bright: b };
+          else {
+            seg.d1 = d;
+            seg.bright = Math.max(seg.bright, b);
+          }
+        } else push();
+      }
+      push();
     }
-    push();
   }
 
   // Greedy lane packing: a lane is free when its last span has ended.
@@ -105,9 +134,9 @@ export function nextCometPeaks(from, count, Z, catalog) {
   const out = [];
   for (const C of catalog.comets()) {
     const key = C.key;
-    const w = C.window != null ? C.window : C.period / 2 - 3;
+    const w = activeHalfSpanDays(C);
     let n = Math.ceil((from - w - C.perihelionDay) / C.period);
-    const returns = C.period < 800 ? 3 : 1;
+    const returns = C.period < 2000 ? 3 : 1;
     for (let i = 0; i < returns; i++, n++) {
       const c = C.perihelionDay + n * C.period;
       let first = null;
@@ -127,7 +156,7 @@ export function nextCometPeaks(from, count, Z, catalog) {
         key,
         d0: first,
         d1: last,
-        title: key === "comet" ? "Comet Peak View" : `${C.label} Comet Peak View`,
+        title: `${C.label} Comet Peak View`,
         sub: pk.visible ? `Alt ${pk.alt.toFixed(0)}° • Elong ${pk.elong.toFixed(0)}°` : "Never above horizon here",
         target: { type: "comet", comet: key },
         visible: pk.visible

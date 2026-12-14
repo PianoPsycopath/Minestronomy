@@ -34,7 +34,7 @@ export function planeAxesOf(face) {
 }
 
 // The textures are drawn for a cube whose faces end exactly at the cube edges, so a face spans +-distance, not +-size.
-// With size 256 and offset 272 the real scale is 272. Measured against real star positions: 0.08 deg off at 272, 1.3 deg off at 256.
+// With size 256 and offset 273 the real scale is 273.
 export function faceHalfExtent(face) {
   return Math.max(...(face.offset || [0, 0, 256]).map(Math.abs));
 }

@@ -5,7 +5,7 @@ import { makeSprite } from "./spriteCanvas.js";
 import { StarboxCube } from "./StarboxCube.js";
 import { drawMoon, drawSun, drawPlanet, drawPlanetEmissive, drawMoonEmissive, drawSunEmissive } from "./bodyPainters.js";
 import { Bloom } from "./bloom.js";
-import { updateComets } from "./cometSprites.js";
+import { createSkyCometSprite, hideSkyCometSprite, updateComets } from "./cometSprites.js";
 import { createReticle, createCardinalLabels, createGuideLine, updateGuideLine } from "./guides.js";
 import { pickSky } from "./picking.js";
 import { dir } from "./projection.js";
@@ -153,12 +153,7 @@ export class SkyScene {
     const comets = catalog.comets();
     if (comets !== this.cometList) {
       this.cometList = comets;
-      this.reconcileSprites(this.CS, comets, () => {
-        const sprite = makeSprite(this.scene, 256, 256, 2);
-        sprite.s.visible = false;
-        sprite.paintedImg = undefined;
-        return sprite;
-      });
+      this.reconcileSprites(this.CS, comets, () => createSkyCometSprite(this.scene, this.particleLoader));
     }
   }
 
@@ -166,10 +161,14 @@ export class SkyScene {
     const keys = new Set(entries.map((entry) => entry.key));
     for (const key of Object.keys(sprites)) {
       if (keys.has(key)) continue;
-      const { s, tex } = sprites[key];
-      this.scene.remove(s);
-      s.material.dispose();
-      tex.dispose();
+      const slot = sprites[key];
+      if (slot.dispose) {
+        slot.dispose();
+      } else {
+        this.scene.remove(slot.s);
+        slot.s.material.dispose();
+        slot.tex.dispose();
+      }
       delete sprites[key];
     }
     for (const key of keys) sprites[key] ??= create();
@@ -305,9 +304,9 @@ export class SkyScene {
     pa.comets = {};
     for (const C of liveComets) pa.comets[C.key] = altaz(s.comets[C.key], s, phi);
     for (const C of catalog.comets()) {
-      if (!pa.comets[C.key]) this.CS[C.key].s.visible = false;
+      if (!pa.comets[C.key]) hideSkyCometSprite(this.CS[C.key]);
     }
-    updateComets(this.CS, liveComets, this.cam, (C) => this.bodyConfig(catalog, cfgs, C), s, phi, pa.comets, su.alt);
+    updateComets(this.CS, liveComets, this.cam, (C) => this.bodyConfig(catalog, cfgs, C), s, pa.comets, su);
 
     this.bloom.render(this.scene, this.cam);
     return { su, mo, pa };

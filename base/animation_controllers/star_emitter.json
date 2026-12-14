@@ -39,16 +39,16 @@
               "locator": "locator_sun"
             },
             {
-              "effect": "mars_particle",
-              "locator": "locator_mars"
-            },
-            {
               "effect": "mercury_particle",
               "locator": "locator_mercury"
             },
             {
               "effect": "venus_particle",
               "locator": "locator_venus"
+            },
+            {
+              "effect": "mars_particle",
+              "locator": "locator_mars"
             },
             {
               "effect": "jupiter_particle",
@@ -58,20 +58,62 @@
               "effect": "saturn_particle",
               "locator": "locator_saturn"
             },
-            { "effect": "comet_tail_particle", "locator": "locator_comet" },
-            { "effect": "comet_particle", "locator": "locator_comet" },
-            { "effect": "comet_annual_tail_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_annual_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_medium_tail_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_medium_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_great_red_tail_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_red_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_green_tail_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_green_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_blue_tail_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_great_blue_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_super_tail_particle", "locator": "locator_comet_super" },
-            { "effect": "comet_super_particle", "locator": "locator_comet_super" }
+            {
+              "effect": "comet_tail_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_annual_tail_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_annual_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_medium_tail_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_medium_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_great_green_tail_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_green_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_red_tail_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_red_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_blue_tail_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_great_blue_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_super_tail_particle",
+              "locator": "locator_comet_super"
+            },
+            {
+              "effect": "comet_super_particle",
+              "locator": "locator_comet_super"
+            }
           ],
           "animations": [
             "sky_rotation"
@@ -120,16 +162,16 @@
               "locator": "locator_sun"
             },
             {
-              "effect": "mars_particle",
-              "locator": "locator_mars"
-            },
-            {
               "effect": "mercury_particle",
               "locator": "locator_mercury"
             },
             {
               "effect": "venus_particle",
               "locator": "locator_venus"
+            },
+            {
+              "effect": "mars_particle",
+              "locator": "locator_mars"
             },
             {
               "effect": "jupiter_particle",
@@ -139,20 +181,62 @@
               "effect": "saturn_particle",
               "locator": "locator_saturn"
             },
-            { "effect": "comet_tail_particle", "locator": "locator_comet" },
-            { "effect": "comet_particle", "locator": "locator_comet" },
-            { "effect": "comet_annual_tail_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_annual_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_medium_tail_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_medium_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_great_red_tail_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_red_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_green_tail_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_green_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_blue_tail_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_great_blue_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_super_tail_particle", "locator": "locator_comet_super" },
-            { "effect": "comet_super_particle", "locator": "locator_comet_super" }
+            {
+              "effect": "comet_tail_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_annual_tail_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_annual_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_medium_tail_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_medium_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_great_green_tail_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_green_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_red_tail_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_red_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_blue_tail_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_great_blue_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_super_tail_particle",
+              "locator": "locator_comet_super"
+            },
+            {
+              "effect": "comet_super_particle",
+              "locator": "locator_comet_super"
+            }
           ],
           "animations": [
             "sky_rotation"
@@ -201,16 +285,16 @@
               "locator": "locator_sun"
             },
             {
-              "effect": "mars_hires_particle",
-              "locator": "locator_mars"
-            },
-            {
               "effect": "mercury_hires_particle",
               "locator": "locator_mercury"
             },
             {
               "effect": "venus_hires_particle",
               "locator": "locator_venus"
+            },
+            {
+              "effect": "mars_hires_particle",
+              "locator": "locator_mars"
             },
             {
               "effect": "jupiter_hires_particle",
@@ -220,20 +304,62 @@
               "effect": "saturn_hires_particle",
               "locator": "locator_saturn"
             },
-            { "effect": "comet_tail_particle", "locator": "locator_comet" },
-            { "effect": "comet_particle", "locator": "locator_comet" },
-            { "effect": "comet_annual_tail_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_annual_particle", "locator": "locator_comet_annual" },
-            { "effect": "comet_medium_tail_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_medium_particle", "locator": "locator_comet_medium" },
-            { "effect": "comet_great_red_tail_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_red_particle", "locator": "locator_comet_great_red" },
-            { "effect": "comet_great_green_tail_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_green_particle", "locator": "locator_comet_great_green" },
-            { "effect": "comet_great_blue_tail_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_great_blue_particle", "locator": "locator_comet_great_blue" },
-            { "effect": "comet_super_tail_particle", "locator": "locator_comet_super" },
-            { "effect": "comet_super_particle", "locator": "locator_comet_super" }
+            {
+              "effect": "comet_tail_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_particle",
+              "locator": "locator_comet"
+            },
+            {
+              "effect": "comet_annual_tail_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_annual_particle",
+              "locator": "locator_comet_annual"
+            },
+            {
+              "effect": "comet_medium_tail_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_medium_particle",
+              "locator": "locator_comet_medium"
+            },
+            {
+              "effect": "comet_great_green_tail_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_green_particle",
+              "locator": "locator_comet_great_green"
+            },
+            {
+              "effect": "comet_great_red_tail_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_red_particle",
+              "locator": "locator_comet_great_red"
+            },
+            {
+              "effect": "comet_great_blue_tail_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_great_blue_particle",
+              "locator": "locator_comet_great_blue"
+            },
+            {
+              "effect": "comet_super_tail_particle",
+              "locator": "locator_comet_super"
+            },
+            {
+              "effect": "comet_super_particle",
+              "locator": "locator_comet_super"
+            }
           ],
           "animations": [
             "sky_rotation"

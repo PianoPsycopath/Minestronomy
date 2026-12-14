@@ -1,7 +1,7 @@
-// The day number of the web page changes at midnight.
-// The Minecraft day number (query.day) changes at sunrise, at tick 0.
-// Ticks 18000 to 23999 (midnight to sunrise) therefore belong to the previous Minecraft day.
-// The resource pack applies the same correction in Molang.
+// The day number of the web page (0-indexed) changes at midnight.
+// Minecraft's query.day is 1-indexed (1 on the first day) and increments at sunrise (tick 0, query.time_of_day = 0.25).
+// Ticks 18000 to 23999 (midnight to sunrise, query.time_of_day < 0.25) belong to the next calendar day, so worldDay = query.day there and query.day - 1 otherwise.
+// The resource pack applies that exact conversion in Molang.
 export function getTickInfo(tVal) {
   const day = Math.floor(tVal);
   const tod = tVal - day;

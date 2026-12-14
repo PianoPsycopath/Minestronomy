@@ -18,7 +18,7 @@ export function buildPlanetParticleJson(name, pCfg, isHiRes = false) {
   const vSpan = v1 - v0;
 
   const expr = [
-    "variable.t = query.day + query.time_of_day;",
+    "variable.t = query.day + query.time_of_day - (query.time_of_day < 0.25 ? 0 : 1);",
     "variable.me = (variable.t - 3) / 365.25 * 360;",
     "variable.ls = (variable.t - 80) / 365.25 * 360 + 1.915 * math.sin(variable.me) + 0.02 * math.sin(2 * variable.me);",
     "variable.er = 1 - 0.0167 * math.cos(variable.me);",

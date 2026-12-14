@@ -1,4 +1,4 @@
-import { PLN, COMETS, STARBOX_FACES } from "../config/index.js";
+import { PLN, COMETS, COMET_BASE, STARBOX_FACES } from "../config/index.js";
 import { buildStarFieldParticleJson } from "../export/bedrock/index.js";
 import { stripJsonComments } from "./jsonText.js";
 import { decodePng } from "./pngImage.js";
@@ -30,7 +30,8 @@ export class ParticleLoader {
     await Promise.all([
       ...bodies.map(b => this.loadBodyParticle(b)),
       ...faces.map(f => this.loadStarboxFaceParticle(f)),
-      ...hiresTextures.map(t => this.loadTextureImage(t))
+      ...hiresTextures.map(t => this.loadTextureImage(t)),
+      this.loadTextureImage(COMET_BASE.tailTexture)
     ]);
     return {
       configs: this.configs,

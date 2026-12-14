@@ -1,112 +1,81 @@
-// Default values for all comets. Each comet in COMETS overrides some of them.
-// The resource pack uses the same formulas, so keep the values in sync with the pack.
-// flux = fluxScale / (r^fluxRPow * dist^2). r is the distance from the Sun. dist is the distance from the Earth.
-// brightness = clamp((flux / fluxRef)^fluxPow, 0, 1) * clamp((brightFade - r) / 2, 0, 1)
-// visibility = clamp((visBase + visGain * brightness^3 - sunAlt) / visSpan, 0, 1)
-// size = (sizeBase + sizeGain * clamp(tfRef / d, 0, 1)^1.5) * sizeScale. tfBy selects r or dist as d.
-// elongFade = [start, span] in degrees. Brightness is multiplied by clamp((elong - start) / span, 0, 1).
-// orbitOffset: the orbit time is rate * (dt + orbitOffset). True perihelion is perihelionDay - orbitOffset.
-// window = null means the comet is always on. It fades over the last 40 days before aphelion.
-// comaScale, tailScale: size multipliers of the coma particle and the tail particle.
+// Shared physical constants for all comets. Every comet uses the same Keplerian orbit and brightness/tail model.
+// - Orbit: closed Keplerian ellipse from (perihelionDay, period, q, inc, Om, w) with semi-major axis a = (period / 365.25)^(2/3).
+// - Solar sublimation gate: gate = clamp((activeRadius - r) / fadeSpan, 0, 1) as heliocentric distance r drops inside activeRadius.
+// - Brightness: driven by distance from Earth (1 / dist^earthPower), gated smoothly by solar sublimation (gate^2).
+// - Tail size: driven by distance from the Sun (tailSunRef / r)^1.35 * gate * tailScale.
 export const COMET_BASE = {
   material: "starfield:sun_moon",
   texture: "textures/environment/comet_coma",
   tailTexture: "textures/environment/comet_tail",
-  comaScale: 0.3,       // the coma particle is drawn at size * comaScale
-  tailScale: null,      // tail particle width and length scale. null leaves them unscaled
-  fluxRef: 4.2,
-  fluxPow: 0.3,
-  fluxRPow: 4,
-  brightFade: 6,
-  elongFade: null,
-  orbitOffset: 0,
+  activeRadius: 2.6,
+  fadeSpan: 1.1,
+  earthPower: 1.35,
+  earthRef: 0.65,
+  tailSunRef: 0.45,
+  comaBase: 10,
+  comaGain: 18,
+  tailBase: 24,
+  tailGain: 150,
+  tailWidthRatio: 0.65,
   visBase: -4,
-  visGain: 30,
+  visGain: 24,
   visSpan: 6,
-  sizeBase: 14,
-  sizeGain: 150,
-  tfRef: 0.3,
-  tfBy: "r",
-  emitterDistance: 250,
-  tailSign: 1,
-  tailOffset: 0,
-  webTextureRot: 0
+  emitterDistance: 250
 };
 
 export const COMETS = {
+  // Encke-class inner short-period comet (~3.4 years, aphelion 4.1 AU).
   comet: {
     key: "comet",
     label: "Iron",
     short: "COM",
     identifier: "astrum:comet_particle",
     ...COMET_BASE,
-    perihelionDay: 60,
-    period: 365.25,
-    window: null,
-    rate: 0.17624,
-    q: 0.35,
-    uOffset: 70,
-    P: [0.882947, 0.469472],
-    Q: [0.160568, -0.301986, 0.939693],
-    fluxScale: 1,
-    sizeScale: 1,
+    perihelionDay: 75,
+    period: 1240,
+    q: 0.38,
+    inc: 13,
+    Om: 48,
+    w: 115,
+    brightScale: 1.0,
+    tailScale: 0.9,
     tint: [1.0, 1.0, 1.0]
   },
+  // Jupiter-family short-period green comet (~4.7 years, aphelion 5.0 AU).
   comet_annual: {
     key: "comet_annual",
     label: "Emerald",
     short: "ANN",
     identifier: "astrum:comet_annual_particle",
     ...COMET_BASE,
-    perihelionDay: 200,
-    period: 365.25,
-    window: 90,
-    rate: 0.07852,
-    q: 0.6,
-    uOffset: 130,
-    P: [-0.866025, -0.5],
-    Q: [0.489073, -0.847101, 0.207912],
-    fluxScale: 0.4,
-    sizeScale: 0.5,
+    perihelionDay: 245,
+    period: 1720,
+    q: 0.58,
+    inc: 19,
+    Om: 210,
+    w: 65,
+    brightScale: 0.95,
+    tailScale: 0.85,
     tint: [0.55, 1, 0.7]
   },
-  // The period is 7 years. A whole number of years puts the Earth in the same place at each return.
+  // Saturn-family medium-period blue comet (~8.7 years, aphelion 7.7 AU).
   comet_medium: {
     key: "comet_medium",
     label: "Lapis",
     short: "MED",
     identifier: "astrum:comet_medium_particle",
     ...COMET_BASE,
-    perihelionDay: 1500,
-    period: 2556.75,
-    window: 150,
-    rate: 0.042741,
-    q: 0.9,
-    uOffset: 300,
-    P: [-0.939693, -0.34202],
-    Q: [0.280166, -0.769751, 0.573576],
-    fluxScale: 1,
-    sizeScale: 0.85,
+    perihelionDay: 1180,
+    period: 3180,
+    q: 0.72,
+    inc: 31,
+    Om: 125,
+    w: 25,
+    brightScale: 1.15,
+    tailScale: 1.0,
     tint: [0.65, 0.8, 1]
   },
-  comet_great_red: {
-    key: "comet_great_red",
-    label: "Ruby",
-    short: "GRD",
-    identifier: "astrum:comet_great_red_particle",
-    ...COMET_BASE,
-    perihelionDay: 4200,
-    period: 9131,
-    window: 200,
-    rate: 0.291944,
-    q: 0.25,
-    uOffset: 20,
-    P: [-0.788011, 0.615661],
-    Q: [0.533179, 0.682437, 0.5],
-    fluxScale: 4,
-    sizeScale: 1.15,
-    tint: [1, 0.45, 0.35]
-  },
+  // Halley-type inclined green great comet (~20.4 years, aphelion 14.5 AU).
   comet_great_green: {
     key: "comet_great_green",
     label: "Jade",
@@ -114,17 +83,33 @@ export const COMETS = {
     identifier: "astrum:comet_great_green_particle",
     ...COMET_BASE,
     perihelionDay: 2800,
-    period: 7305,
-    window: 200,
-    rate: 0.144251,
-    q: 0.4,
-    uOffset: 200,
-    P: [-0.258819, 0.965926],
-    Q: [-0.167732, -0.044944, 0.984808],
-    fluxScale: 6,
-    sizeScale: 1.15,
+    period: 7450,
+    q: 0.42,
+    inc: 48,
+    Om: 295,
+    w: 155,
+    brightScale: 1.45,
+    tailScale: 1.25,
     tint: [0.45, 1, 0.6]
   },
+  // High-inclination retrograde crimson great comet (~28.2 years, aphelion 18.2 AU).
+  comet_great_red: {
+    key: "comet_great_red",
+    label: "Ruby",
+    short: "GRD",
+    identifier: "astrum:comet_great_red_particle",
+    ...COMET_BASE,
+    perihelionDay: 4200,
+    period: 10300,
+    q: 0.32,
+    inc: 122,
+    Om: 72,
+    w: 35,
+    brightScale: 1.6,
+    tailScale: 1.35,
+    tint: [1, 0.45, 0.35]
+  },
+  // Deep-space steeply inclined sapphire great comet (~50.4 years, aphelion 27.0 AU).
   comet_great_blue: {
     key: "comet_great_blue",
     label: "Sapphire",
@@ -132,43 +117,30 @@ export const COMETS = {
     identifier: "astrum:comet_great_blue_particle",
     ...COMET_BASE,
     perihelionDay: 11000,
-    period: 18262,
-    window: 260,
-    rate: 0.628163,
-    q: 0.15,
-    uOffset: 250,
-    P: [-0.848047, -0.52992],
-    Q: [0.223953, -0.358401, 0.906308],
-    fluxScale: 12,
-    sizeScale: 1.15,
+    period: 18400,
+    q: 0.24,
+    inc: 64,
+    Om: 330,
+    w: 205,
+    brightScale: 1.85,
+    tailScale: 1.5,
     tint: [0.5, 0.7, 1]
   },
-  // The visibility window is at year 0 and at every 100th year after (36525 days).
-  // True perihelion is 36 days earlier.
+  // Century Great Comet (~100 years, aphelion 41.8 AU), passing behind Earth near opposition so it peaks at midnight in Year 0.
   comet_super: {
     key: "comet_super",
     label: "Super",
     short: "SUP",
     identifier: "astrum:comet_super_particle",
     ...COMET_BASE,
-    perihelionDay: 0,
-    orbitOffset: 36,
+    perihelionDay: 20,
     period: 36525,
-    window: 400,
-    rate: 3.264033,
-    q: 0.05,
-    uOffset: 24,
-    P: [0.173648, -0.984808],
-    Q: [-0.085832, -0.015134, 0.996195],
-    fluxScale: 1,
-    fluxRef: 60,
-    fluxRPow: 2,
-    elongFade: [12, 30],
-    tfRef: 0.12,
-    tfBy: "dist",
-    visGain: 10,
-    sizeScale: 1.3,
-    tailScale: 1,         // base/comet_super_tail_particle sizes the tail as "variable.size * 1"
+    q: 1.3,
+    inc: 32,
+    Om: 137,
+    w: 343,
+    brightScale: 0.44,
+    tailScale: 2.7,
     tint: [1, 0.93, 0.75]
   }
 };

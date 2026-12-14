@@ -3,7 +3,7 @@ import { CELESTIAL_DEFAULTS } from "../../../config/index.js";
 // Phase, eclipse and blood moon. Mirrors base/particles/moon.particle.json.
 // phase = 0..7, same order as the cells of the moon atlas. eclipse and blood_intensity darken and redden the disc.
 const MOON_PHASE_MOLANG = [
-  "variable.t = query.day + query.time_of_day;",
+  "variable.t = query.day + query.time_of_day - (query.time_of_day < 0.25 ? 0 : 1);",
   "variable.lm = (variable.t - 80) / 365.25 * 360;",
   "variable.me = (variable.t - 3) / 365.25 * 360;",
   "variable.ls = variable.lm + 1.915 * math.sin(variable.me) + 0.02 * math.sin(2 * variable.me);",

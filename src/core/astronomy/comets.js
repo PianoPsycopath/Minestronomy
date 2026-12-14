@@ -1,50 +1,101 @@
-import { sin, cos, atan2, asin, acos, clamp } from "../math.js";
+import { D, RD, sin, cos, atan2, asin, acos, clamp } from "../math.js";
 import { E, COMET_BASE } from "../../config/index.js";
 import { posMod } from "./posMod.js";
 
-// Signed days from the center of the comet window, wrapped to half a period either side.
-// The particle files use the same formula.
+const DAYS_PER_YEAR = 365.25;
+
+// Derives the closed Keplerian ellipse geometry and 3D orbital-plane basis vectors from (period, q, inc, Om, w).
+export function cometElements(C) {
+  const q = Math.max(C.q, 0.02);
+  const keplerA = Math.cbrt((Math.max(C.period, 1) / DAYS_PER_YEAR) ** 2);
+  const a = Math.max(keplerA, q * 1.05);
+  const e = Math.min(0.999, Math.max(0, 1 - q / a));
+  const b = a * Math.sqrt(1 - e * e);
+
+  const cOm = cos(C.Om);
+  const sOm = sin(C.Om);
+  const cw = cos(C.w);
+  const sw = sin(C.w);
+  const ci = cos(C.inc);
+  const si = sin(C.inc);
+
+  return {
+    a,
+    b,
+    e,
+    // Unit vector toward perihelion
+    Ux: cOm * cw - sOm * sw * ci,
+    Uy: sOm * cw + cOm * sw * ci,
+    Uz: sw * si,
+    // Unit vector 90 deg ahead in the direction of orbital motion
+    Vx: -cOm * sw - sOm * cw * ci,
+    Vy: -sOm * sw + cOm * cw * ci,
+    Vz: cw * si
+  };
+}
+
+// Solves Kepler's equation M = E - e*sin(E) in degrees using Mikkola's cubic starter + 2 Newton steps.
+// Accurate to ~1e-5 deg even in 32-bit float up to e = 0.999, matching the Bedrock Molang solver.
+export function solveKeplerDeg(Mdeg, e) {
+  const sgn = Mdeg < 0 ? -1 : 1;
+  const Mabs = Math.abs(Mdeg) * D;
+  const invDen = 1 / (4 * e + 0.5);
+  const alpha = (1 - e) * invDen;
+  const beta = 0.5 * Mabs * invDen;
+  const z = Math.cbrt(beta + Math.sqrt(alpha * alpha * alpha + beta * beta));
+  const s0 = z - alpha / z;
+  const s = s0 - (0.078 * Math.pow(s0, 5)) / (1 + e);
+  let Edeg = sgn * (Mabs + e * (3 * s - 4 * s * s * s)) * RD;
+
+  const eDeg = e * RD;
+  for (let k = 0; k < 2; k++) {
+    Edeg -= (Edeg - eDeg * sin(Edeg) - Mdeg) / (1 - e * cos(Edeg));
+  }
+  return Edeg;
+}
+
+// Signed days from perihelion, wrapped to [-period/2, +period/2).
 export function cometDt(C, t) {
   return posMod(t - C.perihelionDay + C.period / 2, C.period) - C.period / 2;
 }
 
-// A comet with orbitOffset reaches true perihelion orbitOffset days before the window center.
 export function cometDaysToPerihelion(C, t) {
-  return posMod(C.perihelionDay - (C.orbitOffset || 0) - t, C.period);
+  return posMod(C.perihelionDay - t, C.period);
 }
 
-// Mirrors the Molang code in the comet particle files and in player.entity.json.
-// A windowed comet is on only inside its window and fades over the outer fifth.
-// The comet without a window is always on and fades over the last 40 days before aphelion.
+// Computes the comet's exact closed-ellipse heliocentric position and Sun-distance tail activity.
 export function cometOrbit(C, t) {
   const dt = cometDt(C, t);
-  const windowed = C.window != null;
-  const on = windowed ? Math.abs(dt) < C.window : true;
-  const fade = windowed
-    ? on
-      ? clamp((C.window - Math.abs(dt)) / (C.window / 5), 0, 1)
-      : 0
-    : clamp((C.period / 2 - Math.abs(dt)) / 40, 0, 1);
+  const el = cometElements(C);
+  const Mdeg = (dt / C.period) * 360;
+  const Edeg = solveKeplerDeg(Mdeg, el.e);
+  const cE = cos(Edeg);
+  const sE = sin(Edeg);
 
-  const w = on ? C.rate * (dt + (C.orbitOffset || 0)) : 0;
-  const cb = Math.pow(w / 2 + Math.sqrt((w * w) / 4 + 1), 0.333333);
-  const s = cb - 1 / cb;
-  const r = Math.max(C.q * (1 + s * s), 0.001);
-  const u = 2 * atan2(s, 1) + C.uOffset;
+  const along = el.a * (cE - el.e);
+  const across = el.b * sE;
+  const r = Math.max(el.a * (1 - el.e * cE), 0.001);
 
-  return {
-    dt,
-    on,
-    fade,
-    r,
-    hx: r * (C.P[0] * cos(u) + C.Q[0] * sin(u)),
-    hy: r * (C.P[1] * cos(u) + C.Q[1] * sin(u)),
-    hz: r * sin(u) * C.Q[2]
-  };
+  const hx = along * el.Ux + across * el.Vx;
+  const hy = along * el.Uy + across * el.Vy;
+  const hz = along * el.Uz + across * el.Vz;
+
+  const activeRadius = C.activeRadius ?? COMET_BASE.activeRadius;
+  const fadeSpan = C.fadeSpan ?? COMET_BASE.fadeSpan;
+  const on = r < activeRadius;
+  const gate = on ? clamp((activeRadius - r) / fadeSpan, 0, 1) : 0;
+
+  // Physical tail size depends purely on distance from the Sun r.
+  const tf = on ? clamp((C.tailSunRef ?? COMET_BASE.tailSunRef) / r, 0, 1) : 0;
+  const tailBase = C.tailBase ?? COMET_BASE.tailBase;
+  const tailGain = C.tailGain ?? COMET_BASE.tailGain;
+  const tailSize = on ? (tailBase + tailGain * Math.pow(tf, 1.35)) * gate * (C.tailScale ?? 1) : 0;
+
+  return { dt, on, fade: gate, gate, r, hx, hy, hz, tailSize };
 }
 
 export function cometCalc(C, t, ls, er) {
-  const { dt, on, fade, r, hx, hy, hz } = cometOrbit(C, t);
+  const { dt, on, gate, r, hx, hy, hz, tailSize } = cometOrbit(C, t);
 
   const gx = hx + er * cos(ls);
   const gy = hy + er * sin(ls);
@@ -56,36 +107,57 @@ export function cometCalc(C, t, ls, er) {
   const ra = atan2(ey, gx);
   const dec = asin(ez / dist);
 
-  // The tail points away from the Sun. These lines project the heliocentric vector onto the local sky tangent plane.
+  // Anti-sunward vector projected onto the local sky tangent plane at (ra, dec).
   const ty = hy * cos(E) - hz * sin(E);
   const tz = hy * sin(E) + hz * cos(E);
   const te = -sin(ra) * hx + cos(ra) * ty;
   const tn = -sin(dec) * (cos(ra) * hx + sin(ra) * ty) + cos(dec) * tz;
   const pa = atan2(te, tn);
-  const rot = C.tailSign * pa + C.tailOffset;
+  const fore = clamp(Math.hypot(te, tn) / r, 0, 1);
+  const tv = clamp((fore - 0.05) / 0.25, 0, 1);
 
   const elong = acos(clamp((gx * cos(ls) + gy * sin(ls)) / dist, -1, 1));
-  const elongFade = C.elongFade ? clamp((elong - C.elongFade[0]) / C.elongFade[1], 0, 1) : 1;
 
-  const flux = C.fluxScale / (Math.pow(r, C.fluxRPow) * dist * dist);
-  const bright = on
-    ? clamp(Math.pow(flux / C.fluxRef, C.fluxPow), 0, 1) *
-      elongFade *
-      clamp((C.brightFade - r) / 2, 0, 1) *
-      fade
-    : 0;
-  const tf = clamp(C.tfRef / (C.tfBy === "dist" ? dist : r), 0, 1);
-  const size = (C.sizeBase + C.sizeGain * Math.pow(tf, 1.5)) * C.sizeScale;
+  // Apparent brightness depends on distance from Earth (dist), smoothly gated by solar sublimation.
+  const earthPower = C.earthPower ?? COMET_BASE.earthPower;
+  const earthRef = C.earthRef ?? COMET_BASE.earthRef;
+  const earthTerm = clamp(Math.pow(1 / dist, earthPower) * earthRef * (C.brightScale ?? 1), 0, 1);
+  const bright = on ? earthTerm * gate * gate : 0;
 
-  return { key: C.key, ra, dec, dist, r, pa, rot, flux, bright, size, dt, on, fade, elong };
+  const comaBase = C.comaBase ?? COMET_BASE.comaBase;
+  const comaGain = C.comaGain ?? COMET_BASE.comaGain;
+  const comaSize = (comaBase + (comaGain * gate) / clamp(dist, 0.45, 3)) * Math.sqrt(C.tailScale ?? 1);
+  const size = Math.max(comaSize, tailSize * 0.4);
+
+  return {
+    key: C.key,
+    ra,
+    dec,
+    dist,
+    r,
+    pa,
+    fore,
+    tv,
+    bright,
+    comaSize,
+    tailSize,
+    size,
+    dt,
+    on,
+    fade: gate,
+    gate,
+    elong
+  };
 }
 
-// Pass the comet configuration as C, so the visibility values of that comet apply.
 export function cometVisibility(bright, sunAlt, C = COMET_BASE) {
-  return clamp((C.visBase + C.visGain * Math.pow(bright, 3) - sunAlt) / C.visSpan, 0, 1);
+  const visBase = C.visBase ?? COMET_BASE.visBase;
+  const visGain = C.visGain ?? COMET_BASE.visGain;
+  const visSpan = C.visSpan ?? COMET_BASE.visSpan;
+  return clamp((visBase + visGain * Math.pow(bright, 3) - sunAlt) / visSpan, 0, 1);
 }
 
-// Apparent angular diameter (degrees) of the comet billboard, as the Bedrock particle shows it.
+// Apparent angular span (degrees) of a Bedrock comet billboard of given half-extent size at emitterDistance.
 export function cometAngularSize(size) {
-  return 2 * atan2(size / 2, COMET_BASE.emitterDistance);
+  return 2 * atan2(size, COMET_BASE.emitterDistance);
 }

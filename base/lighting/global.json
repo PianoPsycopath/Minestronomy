@@ -7,11 +7,11 @@
     "directional_lights": {
       "orbital": {
         "sun": {
-          "illuminance": 0.0,
+          "illuminance": 0,
           "color": "#000000"
         },
         "moon": {
-          "illuminance": 0.0,
+          "illuminance": 0,
           "color": "#000000"
         }
       }

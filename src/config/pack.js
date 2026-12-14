@@ -2,8 +2,8 @@ export const PACK_MANIFEST = {
   description: "Minestronomy 1.0.0",
   headerUuid: "f0e1c3d2-4b6a-4c5e-9f8a-1b2c3d4e5f6a",
   moduleUuid: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-  headerVersion: [1, 2, 2],
-  moduleVersion: [1, 2, 1],
+  headerVersion: [1, 2, 3],
+  moduleVersion: [1, 2, 2],
   minEngineVersion: [1, 21, 80]
 };
 

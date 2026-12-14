@@ -84,7 +84,7 @@ const cometDef = (entry) => ({
   kind: "comet",
   isCube: false,
   color: `rgb(${entry.tint.map((c) => Math.round(255 * c)).join(",")})`,
-  size: COMET_MARKER_SIZE * (entry.sizeScale ?? 1),
+  size: COMET_MARKER_SIZE * Math.sqrt(entry.tailScale ?? 1),
   entry
 });
 
@@ -146,8 +146,8 @@ function createPlanetMarker(particleLoader, def, color) {
   });
 }
 
-function createCometComa(color) {
-  return createScreenSprite(getCometComaTexture(), COMET_COMA_RENDER_ORDER, {
+function createCometComa(particleLoader, color) {
+  return createScreenSprite(getCometComaTexture(particleLoader), COMET_COMA_RENDER_ORDER, {
     color,
     blending: THREE.AdditiveBlending
   });
@@ -170,11 +170,11 @@ export function createSpyglassSprite() {
   return sprite;
 }
 
-function createCometTail(color) {
+function createCometTail(particleLoader, color) {
   const mesh = new THREE.Mesh(
     TAIL_QUAD,
     new THREE.MeshBasicMaterial({
-      map: getCometTailTexture(),
+      map: getCometTailTexture(particleLoader),
       color,
       transparent: true,
       opacity: 0.85,
@@ -190,7 +190,7 @@ function createCometTail(color) {
 function createBodyMarker(particleLoader, def, color) {
   if (def.kind === "sun") return createSunMarker(particleLoader, def, color);
   if (def.isCube) return createEarthCube(color);
-  if (def.kind === "comet") return createCometComa(color);
+  if (def.kind === "comet") return createCometComa(particleLoader, color);
   return createPlanetMarker(particleLoader, def, color);
 }
 
@@ -225,7 +225,7 @@ export function createBodies(scene, catalog, particleLoader, lineResolution) {
     }
 
     if (def.kind === "comet") {
-      body.tail = createCometTail(color);
+      body.tail = createCometTail(particleLoader, color);
       body.orbitPts = cometOrbitPoints(def.entry);
       body.orbitLine = makeLine(COMET_SAMPLES, color, COMET_ORBIT_DORMANT_OPACITY, true);
       body.active = false;

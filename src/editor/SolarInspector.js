@@ -41,15 +41,20 @@ const SCHEMAS = {
       title: "ORBIT",
       fields: [
         num("Perihelion day", ["perihelionDay"], -1e7, 1e7),
-        num("Period (d)", ["period"], 1, 1e7),
-        num("Window (d)", ["window"], 1, 1e7, true),
-        num("Perihelion q (AU)", ["q"], 0.01, 50),
-        num("Rate", ["rate"], 0.001, 50),
-        num("Phase offset (°)", ["uOffset"], -720, 720),
-        num("Orbit offset (d)", ["orbitOffset"], -1e5, 1e5)
+        num("Period (d)", ["period"], 200, 1e7),
+        num("Perihelion q (AU)", ["q"], 0.05, 2.5),
+        num("Inclination (°)", ["inc"], 0, 180),
+        num("Asc. node (°)", ["Om"], -360, 360),
+        num("Arg. perihelion (°)", ["w"], -360, 360)
       ]
     },
-    { title: "APPEARANCE", fields: [num("Size scale", ["sizeScale"], 0.05, 10), num("Flux scale", ["fluxScale"], 0.01, 1000)] }
+    {
+      title: "APPEARANCE",
+      fields: [
+        num("Brightness", ["brightScale"], 0.1, 20),
+        num("Tail scale", ["tailScale"], 0.1, 10)
+      ]
+    }
   ]
 };
 

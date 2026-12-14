@@ -1,4 +1,5 @@
-const DAY_OF_YEAR = "math.mod(query.time_of_day < 0.75 ? query.day : query.day + 1, 365)";
+const WORLD_DAY = "(query.time_of_day < 0.25 ? query.day : query.day - 1)";
+const DAY_OF_YEAR = `math.mod(${WORLD_DAY}, 365)`;
 const MONTH_STARTS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 const ATLAS_ROW = 0.083333;
 
@@ -61,7 +62,7 @@ export function buildCalendarRenderControllersJson() {
         materials: [{ "*": "Material.calendar" }],
         textures: ["Texture.Master_Digits_Atlas"],
         uv_anim: {
-          offset: [0.076923, "math.floor(math.mod((query.time_of_day < 0.75 ? query.day : query.day + 1), 7)) * 0.083333"],
+          offset: [0.076923, `math.floor(math.mod(${WORLD_DAY} + 1, 7)) * 0.083333`],
           scale: [1, 1]
         }
       },
@@ -120,25 +121,25 @@ export function buildCalendarRenderControllersJson() {
         geometry: "Geometry.calendar_year_thousands",
         materials: [{ "*": "Material.calendar" }],
         textures: ["Texture.Master_Digits_Atlas"],
-        uv_anim: { offset: [0, "math.floor(math.mod(query.day / 365 / 1000, 10)) * 0.083333"], scale: [1, 1] }
+        uv_anim: { offset: [0, `math.floor(math.mod(${WORLD_DAY} / 365 / 1000, 10)) * 0.083333`], scale: [1, 1] }
       },
       "controller.render.calendar.year_hundreds": {
         geometry: "Geometry.calendar_year_hundreds",
         materials: [{ "*": "Material.calendar" }],
         textures: ["Texture.Master_Digits_Atlas"],
-        uv_anim: { offset: [0, "math.floor(math.mod(query.day / 365 / 100, 10)) * 0.083333"], scale: [1, 1] }
+        uv_anim: { offset: [0, `math.floor(math.mod(${WORLD_DAY} / 365 / 100, 10)) * 0.083333`], scale: [1, 1] }
       },
       "controller.render.calendar.year_tens": {
         geometry: "Geometry.calendar_year_tens",
         materials: [{ "*": "Material.calendar" }],
         textures: ["Texture.Master_Digits_Atlas"],
-        uv_anim: { offset: [0, "math.floor(math.mod(query.day / 365 / 10, 10)) * 0.083333"], scale: [1, 1] }
+        uv_anim: { offset: [0, `math.floor(math.mod(${WORLD_DAY} / 365 / 10, 10)) * 0.083333`], scale: [1, 1] }
       },
       "controller.render.calendar.year_ones": {
         geometry: "Geometry.calendar_year_ones",
         materials: [{ "*": "Material.calendar" }],
         textures: ["Texture.Master_Digits_Atlas"],
-        uv_anim: { offset: [0, "math.floor(math.mod(query.day / 365, 10)) * 0.083333"], scale: [1, 1] }
+        uv_anim: { offset: [0, `math.floor(math.mod(${WORLD_DAY} / 365, 10)) * 0.083333`], scale: [1, 1] }
       }
     }
   };
