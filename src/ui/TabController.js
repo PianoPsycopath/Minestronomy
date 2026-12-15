@@ -34,7 +34,7 @@ export class TabController {
     const overlay = OVERLAY_TABS.has(activeTab);
     $("c").hidden = solar;
     this.app.solarScene.canvas.hidden = !solar;
-    $("solarHud").hidden = !solar;
+    this.app.solarHud.syncPanelVisibility(solar);
     document.body.classList.toggle("view-solar", solar);
     document.body.classList.toggle("view-overlay", overlay);
     if (solar || overlay) $("findPanel").hidden = true;

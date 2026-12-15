@@ -73,6 +73,10 @@
   animation: panel-in 0.3s var(--ease-pop) backwards;
 }
 
+.wii-solar-right:not([hidden]) {
+  transform-origin: top right;
+}
+
 @keyframes panel-in {
   from { opacity: 0; transform: translateY(-8px) scale(0.94); }
 }

@@ -75,7 +75,7 @@ export class SolarSystemScene {
     this.projection = new ScaleProjection();
     this.show = { orbits: true, labels: true, rings: true, comets: true };
     this.focusKey = "sun";
-    this.selectedKey = "sun";
+    this.selectedKey = null;
     this.onPick = null;
 
     this.pos = {};
@@ -201,9 +201,9 @@ export class SolarSystemScene {
     return true;
   }
 
-  // Selection can differ from focus so a dormant comet can still be edited in the panel.
+  // Selection can differ from focus so a dormant comet can still be edited in the panel, or cleared with null.
   setSelected(key) {
-    if (this.bodyByKey[key]) this.selectedKey = key;
+    if (key === null || this.bodyByKey[key]) this.selectedKey = key;
   }
 
   describe(key) {

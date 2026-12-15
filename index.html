@@ -31,36 +31,91 @@
   <div id="pickCard" class="wii-pick" hidden></div>
 
   <aside id="solarHud" class="wii-solar-hud" hidden>
-    <div class="find-head"><strong>Solar System</strong></div>
+    <div id="solarCatalogView" class="solar-subview">
+      <div class="find-head solar-panel-head">
+        <strong>Catalog</strong>
+        <button id="solarOpenSettings" class="wii-pill-btn sm solar-head-btn" type="button" title="Switch to View Settings">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/>
+            <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/>
+            <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="currentColor"/>
+          </svg>
+          <span>View Settings</span>
+        </button>
+      </div>
 
-    <div class="solar-group-label">SCALE</div>
-    <div class="wii-seg-group" id="solarScaleGroup">
-      <button class="wii-seg active" data-scale="compressed" type="button" title="Distance uses the square root of AU">Compressed</button>
-      <button class="wii-seg" data-scale="linear" type="button" title="Distance equals AU">Linear</button>
+      <div class="solar-actions">
+        <button id="solarAddPlanet" class="wii-pill-btn aqua sm" type="button">+ Planet</button>
+        <button id="solarAddComet" class="wii-pill-btn aqua sm" type="button">+ Comet</button>
+      </div>
+
+      <div id="solarFocusList" class="find-list solar-catalog-list"></div>
+
+      <div class="solar-actions solar-catalog-foot">
+        <button id="solarResetAll" class="wii-pill-btn sm" type="button">Reset Catalog</button>
+      </div>
     </div>
 
-    <div class="wii-checks solar-checks">
-      <label class="wii-check"><input id="solarOrbits" type="checkbox" checked><span>Orbit paths</span></label>
-      <label class="wii-check"><input id="solarRings" type="checkbox" checked><span>Distance rings</span></label>
-      <label class="wii-check"><input id="solarLabels" type="checkbox" checked><span>Labels</span></label>
-      <label class="wii-check"><input id="solarComets" type="checkbox" checked><span>Comets</span></label>
+    <div id="solarSettingsView" class="solar-subview" hidden>
+      <div class="find-head solar-panel-head">
+        <strong>View Settings</strong>
+        <button id="solarCloseSettings" class="wii-pill-btn sm solar-head-btn" type="button" title="Back to Catalog">
+          ← Catalog
+        </button>
+      </div>
+
+      <div class="solar-group-label">DISTANCE SCALE</div>
+      <div class="wii-seg-group" id="solarScaleGroup">
+        <button class="wii-seg active" data-scale="linear" type="button" title="Distance equals AU">Linear</button>
+        <button class="wii-seg" data-scale="compressed" type="button" title="Distance uses the square root of AU">Compressed</button>
+      </div>
+
+      <div class="solar-group-label">DISPLAY</div>
+      <div class="wii-checks solar-checks">
+        <label class="wii-check"><input id="solarOrbits" type="checkbox" checked><span>Orbit paths</span></label>
+        <label class="wii-check"><input id="solarRings" type="checkbox" checked><span>Distance rings</span></label>
+        <label class="wii-check"><input id="solarLabels" type="checkbox" checked><span>Labels</span></label>
+        <label class="wii-check"><input id="solarComets" type="checkbox" checked><span>Comets</span></label>
+      </div>
+
+      <p class="solar-note">Body sizes are not to scale. The Moon distance is larger than true.</p>
+    </div>
+  </aside>
+
+  <aside id="solarRightPanel" class="wii-solar-hud wii-solar-right" hidden>
+    <div class="find-head solar-right-head">
+      <div class="solar-right-title-wrap">
+        <span id="solarRightDot" class="sw-dot"></span>
+        <strong id="solarRightTitle">Object</strong>
+        <span id="solarRightKind" class="solar-kind-chip">PLANET</span>
+      </div>
+      <button id="solarRightClose" class="pick-x" type="button" aria-label="Close inspector" title="Deselect">×</button>
     </div>
 
-    <div class="solar-group-label">FOCUS</div>
-    <div id="solarFocusList" class="find-list"></div>
+    <div class="solar-sky-preview-card">
+      <div id="solarPreviewWrap" class="solar-preview-viewport" data-mode="normal">
+        <canvas id="solarPreviewCanvas" aria-label="Sky and texture preview"></canvas>
+        <div class="solar-spyglass-ring" aria-hidden="true"></div>
+        <span id="solarPreviewBadge" class="solar-preview-badge" hidden></span>
+        <span id="solarPreviewCaption" class="solar-preview-caption"></span>
+      </div>
+      <div class="wii-seg-group solar-preview-modes" id="solarPreviewModeGroup">
+        <button class="wii-seg active" data-preview="normal" type="button">Normal</button>
+        <button class="wii-seg" data-preview="constellation" type="button">Constellation</button>
+        <button class="wii-seg" data-preview="zoomed" type="button">Zoomed</button>
+      </div>
+    </div>
 
     <div id="solarInfo" class="solar-info"></div>
-    <div class="solar-group-label">EDITOR</div>
-    <div class="solar-actions">
-      <button id="solarAddPlanet" class="wii-pill-btn aqua sm" type="button">Add Planet</button>
-      <button id="solarAddComet" class="wii-pill-btn aqua sm" type="button">Add Comet</button>
-    </div>
+
     <div id="solarInspector" class="solar-editor"></div>
+
     <div class="solar-actions">
       <button id="solarResetBody" class="wii-pill-btn sm" type="button">Reset body</button>
-      <button id="solarResetAll" class="wii-pill-btn sm" type="button">Reset all</button>
     </div>
-    <p class="solar-note">Body sizes are not to scale. The Moon distance is larger than true.</p>
+
+    <div class="solar-group-label">MOLANG PREVIEW</div>
+    <div id="solarMolang" class="solar-molang-box"></div>
   </aside>
 
   <header class="wii-topbar">

@@ -3,8 +3,8 @@
   top: 92px;
   left: 16px;
   z-index: 24;
-  width: 270px;
-  max-height: calc(100vh - 210px);
+  width: 272px;
+  max-height: calc(100vh - 208px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -18,8 +18,201 @@
   box-shadow: 0 8px 24px rgba(0, 25, 65, 0.45), 0 0 0 1px var(--wii-outline);
 }
 
+.wii-solar-right {
+  left: auto;
+  right: 16px;
+  width: 324px;
+}
+
+.solar-subview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  flex: 1;
+}
+
+.solar-subview[hidden] {
+  display: none !important;
+}
+
 .wii-solar-hud .find-head {
   margin-bottom: 0;
+}
+
+.solar-panel-head {
+  gap: 8px;
+}
+
+.solar-head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+
+.solar-catalog-list {
+  flex: 1;
+  min-height: 120px;
+  padding-right: 2px;
+}
+
+.solar-catalog-foot {
+  padding-top: 2px;
+  border-top: 1px solid rgba(0, 128, 220, 0.16);
+}
+
+.solar-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.solar-row-wrap .find-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.solar-row-del {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.85);
+  color: #c23b3b;
+  font: 900 14px/1 "M PLUS Rounded 1c", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 60, 120, 0.14);
+}
+
+.solar-row-del:hover {
+  background: #ffe5e5;
+  color: #a31f1f;
+}
+
+.solar-right-head {
+  gap: 8px;
+}
+
+.solar-right-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.solar-right-title-wrap strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.solar-kind-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 128, 230, 0.13);
+  border: 1px solid rgba(0, 128, 230, 0.28);
+  color: var(--wii-cyan);
+  font: 900 9.5px "M PLUS Rounded 1c", sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.solar-right-head .pick-x {
+  color: var(--wii-text);
+}
+
+.solar-sky-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid #ffffff;
+  box-shadow: inset 0 1px 2px rgba(0, 40, 90, 0.08);
+}
+
+.solar-preview-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #030711;
+  border: 1.5px solid rgba(18, 48, 82, 0.35);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.75);
+}
+
+#solarPreviewCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.solar-spyglass-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 44%,
+    rgba(196, 148, 56, 0.32) 45.5%,
+    rgba(28, 18, 8, 0.86) 48%,
+    rgba(6, 10, 18, 0.95) 100%
+  );
+}
+
+.solar-preview-viewport[data-mode="zoomed"] .solar-spyglass-ring {
+  opacity: 1;
+}
+
+.solar-preview-caption {
+  position: absolute;
+  left: 7px;
+  bottom: 6px;
+  max-width: calc(100% - 14px);
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(6, 14, 28, 0.76);
+  border: 1px solid rgba(130, 210, 255, 0.28);
+  color: #d9f3ff;
+  font: 700 10px "JetBrains Mono", monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.solar-preview-badge {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 42, 76, 0.85);
+  border: 1px solid rgba(117, 220, 255, 0.55);
+  color: #9be6ff;
+  font: 800 9.5px "M PLUS Rounded 1c", sans-serif;
+  pointer-events: none;
+}
+
+.solar-preview-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.solar-preview-modes .wii-seg {
+  justify-content: center;
+  padding: 4px 6px;
+  font-size: 11px;
 }
 
 .solar-group-label {
@@ -38,17 +231,17 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.72);
   border: 2px solid #ffffff;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--wii-muted);
 }
 
 .solar-info strong {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
   color: var(--wii-text);
 }
@@ -66,6 +259,11 @@
   gap: 6px;
 }
 
+.solar-actions .wii-pill-btn {
+  flex: 1;
+  text-align: center;
+}
+
 .solar-actions .wii-pill-btn:disabled {
   opacity: 0.45;
   pointer-events: none;
@@ -79,7 +277,7 @@
 
 .solar-field {
   display: grid;
-  grid-template-columns: 1fr 96px;
+  grid-template-columns: 1fr 104px;
   align-items: center;
   gap: 8px;
   font-size: 11px;
@@ -109,4 +307,69 @@
 .solar-field-input:focus {
   outline: none;
   box-shadow: 0 0 0 2px var(--wii-cyan);
+}
+
+.solar-molang-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(11, 24, 44, 0.94), rgba(7, 16, 31, 0.96));
+  border: 2px solid #ffffff;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.molang-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.molang-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.molang-tab {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(117, 220, 255, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+  color: #b7def7;
+  font: 800 10.5px "M PLUS Rounded 1c", sans-serif;
+  cursor: pointer;
+}
+
+.molang-tab:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.molang-tab.active {
+  background: var(--aero-aqua);
+  border-color: #d8f6ff;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 45, 100, 0.6);
+}
+
+.molang-file-tag {
+  color: #7cc9ff;
+  font: 700 10px "JetBrains Mono", monospace;
+  opacity: 0.85;
+}
+
+.molang-code {
+  margin: 0;
+  max-height: 155px;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(2, 7, 16, 0.68);
+  border: 1px solid rgba(117, 220, 255, 0.16);
+  color: #e4f4ff;
+  font: 500 10.2px/1.45 "JetBrains Mono", monospace;
+  white-space: pre;
+  user-select: text;
 }

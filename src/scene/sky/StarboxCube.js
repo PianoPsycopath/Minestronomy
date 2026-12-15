@@ -11,6 +11,7 @@ const STARBOX_GAIN = 2.6;
 export class StarboxCube {
   constructor(scene, particleLoader) {
     this.particleLoader = particleLoader;
+    this.useConstellations = false;
     this.group = new THREE.Group();
     this.faces = {};
     scene.add(this.group);
@@ -85,9 +86,30 @@ export class StarboxCube {
     tex.needsUpdate = true;
   }
 
+  faceImage(faceKey) {
+    const loader = this.particleLoader;
+    if (!loader) return null;
+    if (this.useConstellations) {
+      const constPath = STARBOX_FACES[faceKey]?.constTexture || `textures/const_${faceKey}`;
+      const img = loader.textures?.[constPath];
+      if (img) return img;
+      loader.loadTextureImage?.(constPath)?.then(loaded => {
+        if (loaded && this.useConstellations) this.refreshFace(faceKey, loaded);
+      });
+    }
+    return loader.starboxConfigs?.[faceKey]?.image || null;
+  }
+
+  setConstellationMode(enabled) {
+    const next = Boolean(enabled);
+    if (this.useConstellations === next) return;
+    this.useConstellations = next;
+    this.syncFromLoader();
+  }
+
   syncFromLoader() {
     for (const faceKey of Object.keys(this.faces)) {
-      this.refreshFace(faceKey, this.particleLoader?.starboxConfigs?.[faceKey]?.image || null);
+      this.refreshFace(faceKey, this.faceImage(faceKey));
     }
   }
 

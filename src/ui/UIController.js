@@ -50,6 +50,7 @@ export class UIController {
     const { state } = this;
     if (state.activeTab === "solar") {
       this.solarScene.render(s, dt);
+      this.solarHud.renderPreview(s, observer.phi);
       return null;
     }
     state.lastRender = this.skyScene.render(s, observer.phi, {

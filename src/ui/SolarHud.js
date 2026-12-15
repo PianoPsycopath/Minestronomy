@@ -1,5 +1,9 @@
 import { $, el } from "./dom.js";
+import { calc } from "../core/astronomy/index.js";
+import { readObserver } from "./observer.js";
 import { SolarInspector } from "../editor/SolarInspector.js";
+import { MiniSkyPreview } from "../editor/MiniSkyPreview.js";
+import { MolangPreview } from "../editor/MolangPreview.js";
 
 const LIGHT_MINUTES_PER_AU = 8.317;
 
@@ -8,17 +12,37 @@ function lightTime(au) {
   return minutes < 90 ? `${minutes.toFixed(1)} min` : `${(minutes / 60).toFixed(1)} h`;
 }
 
-// The side panel of the solar system view.
+// Manages the Solar System left panel (Catalog <-> View Settings) and right-hand Object Inspector panel.
 export class SolarHud {
   constructor(app) {
     this.app = app;
     this.scene = app.solarScene;
     this.catalog = this.scene.catalog;
     this.rows = [];
-    this.selectedKey = this.scene.focusKey;
+    this.selectedKey = null;
+    this.leftMode = "catalog";
+
     this.inspector = new SolarInspector(this.catalog, $("solarInspector"));
+    this.molang = new MolangPreview(this.catalog, $("solarMolang"));
+    this.miniPreview = new MiniSkyPreview(
+      $("solarPreviewCanvas"),
+      $("solarPreviewCaption"),
+      $("solarPreviewBadge"),
+      app.particleLoader
+    );
 
     this.buildRows();
+    this.bindLeftPanel();
+    this.bindRightPanel();
+
+    this.scene.onPick = key => this.focus(key, { keepCloseZoom: true });
+    this.catalog.subscribe(event => this.onCatalogChange(event));
+    this.select(null);
+  }
+
+  bindLeftPanel() {
+    $("solarOpenSettings").onclick = () => this.setLeftMode("settings");
+    $("solarCloseSettings").onclick = () => this.setLeftMode("catalog");
 
     $("solarScaleGroup").querySelectorAll(".wii-seg").forEach(btn => {
       btn.onclick = () => {
@@ -34,24 +58,56 @@ export class SolarHud {
         rings: $("solarRings").checked,
         comets: $("solarComets").checked
       });
-    for (const id of ["solarOrbits", "solarLabels", "solarRings", "solarComets"]) $(id).onchange = syncVisibility;
+    for (const id of ["solarOrbits", "solarLabels", "solarRings", "solarComets"]) {
+      $(id).onchange = syncVisibility;
+    }
 
     $("solarAddPlanet").onclick = () => this.catalog.addPlanet();
     $("solarAddComet").onclick = () => this.catalog.addComet();
-    $("solarResetBody").onclick = () => this.catalog.resetBody(this.selectedKey);
     $("solarResetAll").onclick = () => {
-      if (window.confirm("Reset all bodies to defaults? Custom bodies are deleted.")) this.catalog.resetAll();
+      if (window.confirm("Reset all bodies to defaults? Custom bodies are deleted.")) {
+        this.catalog.resetAll();
+      }
+    };
+  }
+
+  bindRightPanel() {
+    $("solarRightClose").onclick = () => this.select(null);
+    $("solarResetBody").onclick = () => {
+      if (this.selectedKey) this.catalog.resetBody(this.selectedKey);
     };
 
-    this.scene.onPick = key => this.focus(key, { keepCloseZoom: true });
-    this.catalog.subscribe(event => this.onCatalogChange(event));
-    this.select(this.selectedKey);
+    $("solarPreviewModeGroup").querySelectorAll(".wii-seg").forEach(btn => {
+      btn.onclick = () => {
+        const mode = btn.dataset.preview;
+        $("solarPreviewModeGroup").querySelectorAll(".wii-seg").forEach(b => b.classList.toggle("active", b === btn));
+        $("solarPreviewWrap").dataset.mode = mode;
+        this.miniPreview.setMode(mode);
+        this.renderPreviewNow();
+      };
+    });
+  }
+
+  setLeftMode(mode) {
+    this.leftMode = mode === "settings" ? "settings" : "catalog";
+    $("solarCatalogView").hidden = this.leftMode !== "catalog";
+    $("solarSettingsView").hidden = this.leftMode !== "settings";
+  }
+
+  syncPanelVisibility(isSolarTab) {
+    $("solarHud").hidden = !isSolarTab;
+    $("solarRightPanel").hidden = !isSolarTab || !this.selectedKey;
+  }
+
+  syncPreviewTextures() {
+    this.miniPreview.syncStarbox();
   }
 
   buildRows() {
     const list = $("solarFocusList");
     list.replaceChildren();
     this.rows = [];
+
     for (const body of this.scene.bodies) {
       const row = el("button", "find-row");
       row.type = "button";
@@ -63,38 +119,96 @@ export class SolarHud {
       readout.textContent = "—";
       row.append(dot, name, readout);
       row.onclick = () => this.focus(body.key);
-      list.appendChild(row);
+
+      if (this.catalog.isCustom(body.key)) {
+        const wrap = el("div", "solar-row-wrap");
+        const del = el("button", "solar-row-del");
+        del.type = "button";
+        del.title = `Remove ${body.label}`;
+        del.setAttribute("aria-label", `Remove ${body.label}`);
+        del.textContent = "×";
+        del.onclick = e => {
+          e.stopPropagation();
+          this.catalog.remove(body.key);
+        };
+        wrap.append(row, del);
+        list.appendChild(wrap);
+      } else {
+        list.appendChild(row);
+      }
+
       this.rows.push({ key: body.key, row, readout });
     }
   }
 
   onCatalogChange({ type, key }) {
     this.buildRows();
-    if (type === "add") this.focus(key);
-    else if (!this.catalog.has(this.selectedKey)) this.select("sun");
-    else this.syncActions();
+    if (type === "add") {
+      this.focus(key);
+    } else if (this.selectedKey && !this.catalog.has(this.selectedKey)) {
+      this.select(null);
+    } else {
+      this.syncRightHeader();
+      this.syncActions();
+    }
     this.update();
+    this.renderPreviewNow();
   }
 
-  // Selection and camera focus differ. A dormant comet can be edited but cannot take the camera.
+  // Selection and camera focus differ. A dormant comet can be selected and edited even though it cannot take the camera.
   focus(key, options) {
     this.scene.setFocus(key, options);
     this.select(key);
   }
 
   select(key) {
-    this.selectedKey = key;
-    this.scene.setSelected(key);
-    this.inspector.show(key);
-    this.syncActions();
+    const validKey = key && this.catalog.has(key) ? key : null;
+    this.selectedKey = validKey;
+    this.scene.setSelected(validKey);
+
+    const isSolarTab = this.app.state.activeTab === "solar";
+    this.syncPanelVisibility(isSolarTab);
+
+    if (validKey) {
+      this.syncRightHeader();
+      this.inspector.show(validKey);
+      this.molang.show(validKey);
+      this.syncActions();
+      this.renderPreviewNow();
+    }
     this.update();
   }
 
+  syncRightHeader() {
+    if (!this.selectedKey) return;
+    const body = this.scene.bodyByKey[this.selectedKey];
+    const entry = this.catalog.get(this.selectedKey);
+    if (!entry) return;
+    $("solarRightDot").style.background = body?.color || entry.color || "#74e0ff";
+    $("solarRightTitle").textContent = body?.label || entry.label || entry.key;
+    $("solarRightKind").textContent = (entry.kind || "body").toUpperCase();
+  }
+
   syncActions() {
+    if (!this.selectedKey) return;
     const custom = this.catalog.isCustom(this.selectedKey);
     const button = $("solarResetBody");
-    button.textContent = custom ? "Delete body" : "Reset body";
+    button.textContent = custom ? "Delete Object" : "Reset Object";
     button.disabled = !custom && !this.catalog.isModified(this.selectedKey);
+  }
+
+  renderPreviewNow() {
+    if (!this.selectedKey || this.app.state.activeTab !== "solar") return;
+    const observer = readObserver();
+    const s = calc(this.app.state.t, observer.Z, this.catalog);
+    this.renderPreview(s, observer.phi);
+  }
+
+  renderPreview(s, phi) {
+    if (!this.selectedKey || $("solarRightPanel").hidden) return;
+    const entry = this.catalog.get(this.selectedKey);
+    if (!entry) return;
+    this.miniPreview.render(entry, s, phi, this.catalog);
   }
 
   update() {
@@ -108,10 +222,10 @@ export class SolarHud {
       r.row.classList.toggle("focused", r.key === this.selectedKey);
     }
 
-    const info = scene.describe(scene.focusKey);
+    if (!this.selectedKey) return;
+    const info = scene.describe(this.selectedKey);
     if (!info) return;
-    const title = document.createElement("strong");
-    title.textContent = info.label;
+
     const lines = [
       `Sun distance: ${info.sunAu.toFixed(3)} AU`,
       `Earth distance: ${info.earthAu.toFixed(3)} AU`,
@@ -121,6 +235,6 @@ export class SolarHud {
       div.textContent = text;
       return div;
     });
-    $("solarInfo").replaceChildren(title, ...lines);
+    $("solarInfo").replaceChildren(...lines);
   }
 }

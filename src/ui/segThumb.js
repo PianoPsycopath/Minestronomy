@@ -1,4 +1,4 @@
-const GROUP_IDS = ["viewGroup", "solarScaleGroup", "nextKindGroup"];
+const GROUP_IDS = ["viewGroup", "solarScaleGroup", "solarPreviewModeGroup", "nextKindGroup"];
 
 function attach(group) {
   const thumb = document.createElement("i");

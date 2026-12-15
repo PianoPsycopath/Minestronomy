@@ -3,7 +3,7 @@ import { COMPRESSION_UNIT } from "./solarSettings.js";
 // Maps ecliptic positions (AU) to scene positions.
 export class ScaleProjection {
   constructor() {
-    this.mode = "compressed";
+    this.mode = "linear";
   }
 
   radial(r) {
