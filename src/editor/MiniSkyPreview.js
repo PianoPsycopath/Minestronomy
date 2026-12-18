@@ -17,13 +17,11 @@ import { dir } from "../scene/sky/projection.js";
 import { getSpyglassTexture } from "../scene/solar/labelSprites.js";
 
 const PREVIEW_BG = new THREE.Color(0x030711);
-const WIDE_FOV = 42;
-const ZOOM_FOV = {
-  sun: 22,
-  moon: 22,
-  planet: 11,
-  comet: 18,
-  earth: 24
+const DEFAULT_FOV = 24;
+const FOV = {
+  normal: { sun: 28, moon: 28, planet: 18, comet: 24, earth: 28 },
+  constellation: { sun: 40, moon: 40, planet: 30, comet: 36, earth: 40 },
+  zoomed: { sun: 16, moon: 16, planet: 8, comet: 12, earth: 18 }
 };
 
 // Miniature SkyView renderer for the right-hand Solar System inspector.
@@ -40,7 +38,7 @@ export class MiniSkyPreview {
     this.scene = new THREE.Scene();
     this.scene.background = PREVIEW_BG;
 
-    this.cam = new THREE.PerspectiveCamera(WIDE_FOV, 16 / 9, 0.1, 1000);
+    this.cam = new THREE.PerspectiveCamera(DEFAULT_FOV, 16 / 9, 0.1, 1000);
     this.cam.rotation.order = "YXZ";
 
     this.starbox = new StarboxCube(this.scene, particleLoader);
@@ -132,7 +130,13 @@ export class MiniSkyPreview {
         ? cfgs.comet
         : cfgs[catalog.planets().find(p => !catalog.isCustom(p.key) && cfgs[p.key]?.image)?.key];
     if (!donor) return undefined;
-    return { ...donor, material: entry.material ?? donor.material, tint: entry.tint ?? donor.tint };
+    const own = this.particleLoader.textures?.[entry.texture];
+    return {
+      ...donor,
+      ...(own && { image: own, texturePath: entry.texture }),
+      material: entry.material ?? donor.material,
+      tint: entry.tint ?? donor.tint
+    };
   }
 
   setMeta(caption, badge = "") {
@@ -160,7 +164,7 @@ export class MiniSkyPreview {
     this.hideAllBodies();
 
     const zoomed = this.mode === "zoomed";
-    const fov = zoomed ? ZOOM_FOV[entry.kind] ?? 14 : WIDE_FOV;
+    const fov = FOV[this.mode][entry.kind] ?? DEFAULT_FOV;
     const cfgs = this.particleLoader?.configs;
     const su = altaz(s.sun, s, phi);
 
@@ -209,7 +213,7 @@ export class MiniSkyPreview {
         this.hiresMat.opacity = 1;
         this.hiresPlanet.position.copy(dir(pa, 99));
         const hiresScale = ((entry.hires?.size ?? entry.size ?? 4) / 5) * 4.4;
-        this.hiresPlanet.scale.setScalar(ang(clamp(hiresScale, 2.6, 7.5), 99));
+        this.hiresPlanet.scale.setScalar(ang(clamp(hiresScale, 2.2, 5.2), 99));
         this.hiresPlanet.visible = true;
         const hiresName = (entry.hires?.texture || `planet_${entry.key}`).split("/").pop();
         this.setMeta(`${hiresName}.png (spyglass)`, pa.alt < 0 ? "Below horizon" : "");
@@ -220,7 +224,7 @@ export class MiniSkyPreview {
         this.planet.s.position.copy(dir(pa, 99));
         drawPlanet(this.planet, entry, pcfg, brightFloor, -18);
         const scaleFactor = (entry.billboardSize?.[0] || entry.size || 4) / 4;
-        const discDeg = zoomed ? clamp(scaleFactor * 3.2, 1.8, 6.5) : Math.max(0.9 * scaleFactor * 2.2, 1.3);
+        const discDeg = zoomed ? clamp(scaleFactor * 2.4, 1.4, 4.2) : Math.max(scaleFactor * 3.4, 2.2);
         this.planet.s.scale.setScalar(ang(discDeg, 99));
         this.planetE.s.position.copy(this.planet.s.position);
         this.planetE.s.scale.copy(this.planet.s.scale);

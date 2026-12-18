@@ -22,6 +22,7 @@ export class ExportPanel {
       if (!file || !this.pendingTexBody) return;
       await app.particleLoader.setCustomTextureFile(this.pendingTexBody, file);
       app.skyScene.syncStarboxTexturesFromLoader();
+      app.solarScene.syncSkybox();
       app.solarHud?.syncPreviewTextures();
       app.solarScene.rebuild();
       this.renderTextureStatusList();

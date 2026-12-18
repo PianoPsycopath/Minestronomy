@@ -39,6 +39,7 @@ import {
 import { makeLabel, getSpyglassTexture, getMoonPhaseTexture } from "./labelSprites.js";
 import { makeLine, setThickLineStyle } from "./lineHelpers.js";
 import { createStarfield } from "./starfield.js";
+import { SolarSkybox } from "./SolarSkybox.js";
 import { ScaleProjection } from "./scaleProjection.js";
 import { createBodies, disposeBodies, createSpyglassSprite, createSolarLights } from "./solarBodies.js";
 import { OrbitCamera } from "./OrbitCamera.js";
@@ -67,8 +68,10 @@ export class SolarSystemScene {
     this.catalog = catalog;
     this.particleLoader = particleLoader;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer.autoClear = false;
+    this.renderer.setClearColor(0x010204);
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x010204);
+    this.skybox = particleLoader ? new SolarSkybox(particleLoader) : null;
 
     this.orbitCamera = new OrbitCamera();
     this.camera = this.orbitCamera.camera;
@@ -98,7 +101,8 @@ export class SolarSystemScene {
     this.size = { w: 0, h: 0, dpr: 0 };
 
     this.spyglassSprite = createSpyglassSprite();
-    this.scene.add(createStarfield(), createSolarLights(), this.spyglassSprite);
+    this.scene.add(createSolarLights(), this.spyglassSprite);
+    if (!this.skybox) this.scene.add(createStarfield());
     this.buildRings();
     this.rebuild();
     catalog.subscribe(() => this.rebuild());
@@ -129,7 +133,7 @@ export class SolarSystemScene {
       cometTailNorm: {}
     });
     if (!byKey[this.focusKey]) this.focusKey = "sun";
-    if (!byKey[this.selectedKey]) this.selectedKey = this.focusKey;
+    if (this.selectedKey !== null && !byKey[this.selectedKey]) this.selectedKey = null;
     this.layout();
   }
 
@@ -176,6 +180,10 @@ export class SolarSystemScene {
       a.needsUpdate = true;
       ring.label.position.set(R, 0, 0);
     }
+  }
+
+  syncSkybox() {
+    this.skybox?.sync();
   }
 
   setScale(mode) {
@@ -473,6 +481,8 @@ export class SolarSystemScene {
     this.computePositions(s);
     this.updateCamera(dt);
     this.updateMarkers(s);
+    this.renderer.clear();
+    this.skybox?.draw(this.renderer, this.camera, s);
     this.renderer.render(this.scene, this.camera);
   }
 

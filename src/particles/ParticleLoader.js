@@ -160,24 +160,26 @@ export class ParticleLoader {
     }
   }
 
-  // Replaces the texture of one body or starbox face. Other entries that share the same file get the new image too.
-  async setCustomTextureFile(targetKey, file) {
-    const buf = await file.arrayBuffer();
-    const cfg = targetKey.startsWith("starbox_")
-      ? this.starboxConfigs[targetKey.replace("starbox_", "")]
-      : this.configs[targetKey];
-    if (!cfg) return;
-
-    const bytes = new Uint8Array(buf);
-    this.textureBytes[cfg.texturePath] = bytes;
+  // Configs that share the same file get the new image too.
+  async replaceTexture(texturePath, file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
     const image = await decodePng(bytes);
-    this.textures[cfg.texturePath] = image;
+    this.textureBytes[texturePath] = bytes;
+    this.textures[texturePath] = image;
 
     for (const c of [...Object.values(this.configs), ...Object.values(this.starboxConfigs)]) {
-      if (c.texturePath === cfg.texturePath) {
+      if (c.texturePath === texturePath) {
         c.image = image;
         c.hasTextureFile = true;
       }
     }
+    return image;
+  }
+
+  async setCustomTextureFile(targetKey, file) {
+    const cfg = targetKey.startsWith("starbox_")
+      ? this.starboxConfigs[targetKey.replace("starbox_", "")]
+      : this.configs[targetKey];
+    if (cfg) await this.replaceTexture(cfg.texturePath, file);
   }
 }

@@ -22,7 +22,10 @@ export class SolarHud {
     this.selectedKey = null;
     this.leftMode = "catalog";
 
-    this.inspector = new SolarInspector(this.catalog, $("solarInspector"));
+    this.inspector = new SolarInspector(this.catalog, $("solarInspector"), {
+      particleLoader: app.particleLoader,
+      onTextureChange: () => this.onTexturesChanged()
+    });
     this.molang = new MolangPreview(this.catalog, $("solarMolang"));
     this.miniPreview = new MiniSkyPreview(
       $("solarPreviewCanvas"),
@@ -77,12 +80,13 @@ export class SolarHud {
       if (this.selectedKey) this.catalog.resetBody(this.selectedKey);
     };
 
-    $("solarPreviewModeGroup").querySelectorAll(".wii-seg").forEach(btn => {
+    $("solarPreviewModeGroup").querySelectorAll(".solar-mode-btn").forEach(btn => {
       btn.onclick = () => {
         const mode = btn.dataset.preview;
-        $("solarPreviewModeGroup").querySelectorAll(".wii-seg").forEach(b => b.classList.toggle("active", b === btn));
+        $("solarPreviewModeGroup").querySelectorAll(".solar-mode-btn").forEach(b => b.classList.toggle("active", b === btn));
         $("solarPreviewWrap").dataset.mode = mode;
         this.miniPreview.setMode(mode);
+        this.inspector.setView(mode);
         this.renderPreviewNow();
       };
     });
@@ -97,6 +101,11 @@ export class SolarHud {
   syncPanelVisibility(isSolarTab) {
     $("solarHud").hidden = !isSolarTab;
     $("solarRightPanel").hidden = !isSolarTab || !this.selectedKey;
+  }
+
+  onTexturesChanged() {
+    this.scene.rebuild();
+    this.renderPreviewNow();
   }
 
   syncPreviewTextures() {
