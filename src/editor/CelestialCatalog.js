@@ -3,9 +3,34 @@ import { cap } from "../core/math.js";
 
 const FALLBACK_VIS = [-9, -3];
 
+// Earth always rotates in 24 h. This is a constant, never a stored or editable field.
+export const EARTH_ROTATION_HOURS = 24;
+
+export const EARTH_DEFAULTS = Object.freeze({ tiltDeg: 23.5, radiusScale: 1, yearLengthDays: 365.25 });
+
+// Catalog list groups, in display order.
+export const CATALOG_GROUPS = Object.freeze([
+  { id: "stars", label: "STARS" },
+  { id: "planets", label: "PLANETS" },
+  { id: "earth", label: "EARTH SYSTEM" },
+  { id: "comets", label: "COMETS" }
+]);
+
+export function groupOf(entry) {
+  switch (entry?.kind) {
+    case "sun": return "stars";
+    case "earth":
+    case "moon": return "earth";
+    case "comet": return "comets";
+    default: return "planets";
+  }
+}
+
 // This template places a custom planet between Mars and Jupiter.
 const PLANET_TEMPLATE = Object.freeze({
   kind: "planet",
+  role: "planet",
+  parentKey: null,
   el: [1895.6, 120, 60, 0.05, 3, 1.5, 80],
   peak: 0.7,
   fmax: 0.01,
@@ -18,9 +43,16 @@ const PLANET_TEMPLATE = Object.freeze({
 
 function seedEntries() {
   const seed = new Map();
-  seed.set("sun", { key: "sun", label: "Sun", kind: "sun", color: "#ffd84a", size: 2.4 });
-  seed.set("earth", { key: "earth", label: "Earth", kind: "earth", color: "#4aa3ff", size: 1 });
-  seed.set("moon", { key: "moon", label: "Moon", kind: "moon", color: "#d8d4c8", size: 0.45 });
+  seed.set("sun", { key: "sun", label: "Sun", kind: "sun", role: "primary", color: "#ffd84a", size: 2.4 });
+  // color and size stay because the solar scene reads them, but the inspector no longer shows them for Earth.
+  seed.set("earth", {
+    key: "earth", label: "Earth", kind: "earth", role: "observer", parentKey: null,
+    color: "#4aa3ff", size: 1, ...EARTH_DEFAULTS
+  });
+  seed.set("moon", {
+    key: "moon", label: "Moon", kind: "moon", role: "moon", parentKey: "earth",
+    color: "#d8d4c8", size: 0.45, distanceScale: 1
+  });
 
   for (const [key, planet] of Object.entries(PLN)) {
     seed.set(key, {
@@ -28,6 +60,8 @@ function seedEntries() {
       key,
       label: cap(key),
       kind: "planet",
+      role: "planet",
+      parentKey: null,
       vis: [...(VIS[key] ?? FALLBACK_VIS)]
     });
   }
@@ -83,6 +117,10 @@ export class CelestialCatalog {
       this.cache.set(kind, [...this.entries.values()].filter((entry) => entry.kind === kind));
     }
     return this.cache.get(kind);
+  }
+
+  stars() {
+    return this.byKind("sun");
   }
 
   planets() {

@@ -1,5 +1,6 @@
 import { el } from "../ui/dom.js";
 import { COMET_BASE } from "../config/index.js";
+import { EARTH_DEFAULTS, EARTH_ROTATION_HOURS } from "./CelestialCatalog.js";
 import { rgbStringToHex, hexToRgbString, tintToHex, hexToTint } from "./colorConvert.js";
 
 const WHITE = [1, 1, 1];
@@ -11,6 +12,11 @@ const at = (path) => ({
 
 const text = (label, path) => ({ type: "text", label, ...at(path) });
 const num = (label, path, min, max, nullable = false) => ({ type: "number", label, min, max, nullable, ...at(path) });
+// Same as num, but shows a default when a saved entry predates the field.
+const numD = (label, path, min, max, def) => {
+  const base = at(path);
+  return { type: "number", label, min, max, ...base, read: (e) => base.read(e) ?? def };
+};
 const color = (read, write) => ({ type: "color", label: "Color", read, write });
 
 const hiresNum = (label, key, min, max) => ({
@@ -37,10 +43,59 @@ const fixedColor = color((e) => e.color, (_, hex) => [[["color"], hex]]);
 const NAME = { fields: [text("Name", ["label"])] };
 const TEXTURES = { textures: true };
 
-const FIXED = [
+// Empty means null, which means the body orbits the system's primary star.
+const PARENT_FIELD = {
+  type: "text",
+  label: "Orbits (key)",
+  nullable: true,
+  placeholder: "primary star",
+  read: (e) => e.parentKey ?? "",
+  write: (_, value) => [[["parentKey"], value]]
+};
+const SYSTEM = { title: "SYSTEM", fields: [PARENT_FIELD] };
+
+const ROLE_FIELD = {
+  type: "select",
+  label: "Role",
+  options: [["primary", "Primary"], ["companion", "Companion"]],
+  read: (e) => e.role ?? "primary",
+  write: (_, value) => [[["role"], value]]
+};
+
+const SUN_SCHEMA = [
   NAME,
   TEXTURES,
-  { title: "APPEARANCE", fields: [fixedColor, num("Marker size", ["size"], 0.1, 10)] }
+  { title: "APPEARANCE", fields: [fixedColor, num("Orrery marker scale", ["size"], 0.1, 10)] },
+  { title: "STAR", fields: [ROLE_FIELD] },
+  { note: "The Sun is the origin for now. Companion stars are stored but not simulated yet." }
+];
+
+const EARTH_SCHEMA = [
+  NAME,
+  {
+    title: "OBSERVER",
+    fields: [
+      numD("Axial tilt (°)", ["tiltDeg"], 0, 90, EARTH_DEFAULTS.tiltDeg),
+      numD("Radius scale (latitude)", ["radiusScale"], 0.1, 10, EARTH_DEFAULTS.radiusScale),
+      numD("Year length (d)", ["yearLengthDays"], 1, 1e6, EARTH_DEFAULTS.yearLengthDays),
+      { type: "static", label: "Rotation", value: `${EARTH_ROTATION_HOURS} h (fixed)` }
+    ]
+  },
+  SYSTEM,
+  { note: "Radius scale changes how blocks map to latitude. Year length is the orbital period about the primary." }
+];
+
+const MOON_SCHEMA = [
+  NAME,
+  TEXTURES,
+  {
+    title: "ORBIT",
+    fields: [
+      { ...PARENT_FIELD, label: "Parent (key)", placeholder: "earth", read: (e) => e.parentKey ?? "earth" },
+      numD("Distance scale", ["distanceScale"], 0.1, 10, 1)
+    ]
+  },
+  { note: "Distance scale is stored for the solar view. The sky math does not use it yet." }
 ];
 
 const PLANET_ORBIT = {
@@ -74,9 +129,9 @@ const COMET_ORBIT = {
 };
 
 const SCHEMAS = {
-  sun: () => FIXED,
-  earth: () => FIXED,
-  moon: () => FIXED,
+  sun: () => SUN_SCHEMA,
+  earth: () => EARTH_SCHEMA,
+  moon: () => MOON_SCHEMA,
   planet: (view) => [
     NAME,
     TEXTURES,
@@ -84,6 +139,7 @@ const SCHEMAS = {
       ? { title: "SPYGLASS", fields: [hiresColor, hiresNum("Size", "size", 0.5, 20)] }
       : { title: "PARTICLE", fields: [planetColor, num("Particle size", ["size"], 0.5, 20)] },
     PLANET_ORBIT,
+    SYSTEM,
     PLANET_BRIGHTNESS
   ],
   comet: () => [
@@ -163,6 +219,12 @@ export class SolarInspector {
     if (!schema) return;
 
     for (const section of schema(this.view)) {
+      if (section.note) {
+        const note = el("p", "solar-note");
+        note.textContent = section.note;
+        this.root.appendChild(note);
+        continue;
+      }
       if (section.textures) {
         this.renderTextures(entry);
         continue;
@@ -274,16 +336,33 @@ export class SolarInspector {
     const fresh = () => this.catalog.get(entry.key);
     const commit = (value) => this.catalog.setMany(entry.key, spec.write(fresh(), value));
 
-    if (spec.type === "color") {
+    if (spec.type === "static") {
+      const value = el("span", "solar-field-static");
+      value.textContent = spec.value;
+      input.replaceWith(value);
+    } else if (spec.type === "select") {
+      const select = el("select", "solar-field-input");
+      for (const [value, label] of spec.options) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.appendChild(option);
+      }
+      select.value = spec.read(entry);
+      select.onchange = () => commit(select.value);
+      input.replaceWith(select);
+    } else if (spec.type === "color") {
       input.type = "color";
       input.value = spec.read(entry);
       input.onchange = () => commit(input.value);
     } else if (spec.type === "text") {
       input.type = "text";
+      input.placeholder = spec.placeholder ?? "";
       input.value = spec.read(entry);
       input.onchange = () => {
         const value = input.value.trim();
-        if (!value) input.value = spec.read(fresh());
+        if (!value && spec.nullable) commit(null);
+        else if (!value) input.value = spec.read(fresh());
         else commit(value);
       };
     } else {

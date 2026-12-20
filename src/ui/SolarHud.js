@@ -4,13 +4,13 @@ import { readObserver } from "./observer.js";
 import { SolarInspector } from "../editor/SolarInspector.js";
 import { MiniSkyPreview } from "../editor/MiniSkyPreview.js";
 import { MolangPreview } from "../editor/MolangPreview.js";
+import { CATALOG_GROUPS, groupOf } from "../editor/CelestialCatalog.js";
 
-const LIGHT_MINUTES_PER_AU = 8.317;
-
-function lightTime(au) {
-  const minutes = au * LIGHT_MINUTES_PER_AU;
-  return minutes < 90 ? `${minutes.toFixed(1)} min` : `${(minutes / 60).toFixed(1)} h`;
-}
+// Within a group: planets sort by semi-major axis, the Earth system lists Earth before its moons.
+const GROUP_SORT = {
+  planets: (a, b) => (a.entry.el?.[4] ?? 0) - (b.entry.el?.[4] ?? 0),
+  earth: (a, b) => (a.entry.kind === "earth" ? 0 : 1) - (b.entry.kind === "earth" ? 0 : 1)
+};
 
 // Manages the Solar System left panel (Catalog <-> View Settings) and right-hand Object Inspector panel.
 export class SolarHud {
@@ -117,9 +117,32 @@ export class SolarHud {
     list.replaceChildren();
     this.rows = [];
 
+    this.cometSig = "";
+    this.cometDivider = el("div", "solar-catalog-divider");
+
+    const buckets = new Map(CATALOG_GROUPS.map(g => [g.id, []]));
     for (const body of this.scene.bodies) {
+      const entry = this.catalog.get(body.key);
+      if (entry) buckets.get(groupOf(entry)).push({ body, entry });
+    }
+
+    for (const group of CATALOG_GROUPS) {
+      const items = buckets.get(group.id);
+      if (!items.length) continue;
+      const header = el("div", "solar-group-label solar-catalog-group");
+      header.textContent = group.label;
+      list.appendChild(header);
+      const sort = GROUP_SORT[group.id];
+      if (sort) items.sort(sort);
+      for (const { body, entry } of items) this.addRow(list, body, entry, group.id);
+    }
+  }
+
+  addRow(list, body, entry, group) {
+    {
       const row = el("button", "find-row");
       row.type = "button";
+      if (entry.kind === "moon") row.classList.add("nested");
       const dot = el("span", "sw-dot");
       dot.style.background = body.color;
       const name = el("span", "find-name");
@@ -146,7 +169,30 @@ export class SolarHud {
         list.appendChild(row);
       }
 
-      this.rows.push({ key: body.key, row, readout });
+      this.rows.push({ key: body.key, row, readout, group, node: row.parentElement === list ? row : row.parentElement });
+    }
+  }
+
+  // Active comets first, then a thin divider, then dormant ones. Reorders only when the order changes.
+  syncCometOrder() {
+    const comets = this.rows.filter(r => r.group === "comets");
+    if (!comets.length) return;
+    const state = comets.map(r => ({ r, active: this.scene.describe(r.key)?.active ?? true }));
+    state.sort((a, b) => Number(b.active) - Number(a.active));
+    const sig = state.map(s => `${s.r.key}:${s.active ? 1 : 0}`).join("|");
+    if (sig === this.cometSig) return;
+    this.cometSig = sig;
+
+    const list = $("solarFocusList");
+    this.cometDivider.remove();
+    const mixed = state.some(s => s.active) && state.some(s => !s.active);
+    let dividerPlaced = !mixed;
+    for (const { r, active } of state) {
+      if (!active && !dividerPlaced) {
+        list.appendChild(this.cometDivider);
+        dividerPlaced = true;
+      }
+      list.appendChild(r.node);
     }
   }
 
@@ -223,6 +269,8 @@ export class SolarHud {
   update() {
     const scene = this.scene;
 
+    this.syncCometOrder();
+
     for (const r of this.rows) {
       const info = scene.describe(r.key);
       if (!info) continue;
@@ -237,8 +285,7 @@ export class SolarHud {
 
     const lines = [
       `Sun distance: ${info.sunAu.toFixed(3)} AU`,
-      `Earth distance: ${info.earthAu.toFixed(3)} AU`,
-      `Light time from Sun: ${lightTime(info.sunAu)}`
+      `Earth distance: ${info.earthAu.toFixed(3)} AU`
     ].map(text => {
       const div = document.createElement("div");
       div.textContent = text;

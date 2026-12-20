@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  overflow-y: auto;
+  overflow: hidden;
   border-radius: 20px;
   background: var(--wii-chrome);
   backdrop-filter: blur(16px) saturate(180%);
@@ -52,10 +52,60 @@
   font-size: 11.5px;
 }
 
+/* Only the list region scrolls. Header, + Planet / + Comet and Reset stay pinned. */
 .solar-catalog-list {
   flex: 1;
-  min-height: 120px;
+  min-height: 0;
+  overflow-y: auto;
   padding-right: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.solar-catalog-group {
+  margin-top: 6px;
+  padding-left: 2px;
+}
+
+.solar-catalog-group:first-child {
+  margin-top: 0;
+}
+
+.solar-catalog-list .find-row.nested {
+  margin-left: 14px;
+}
+
+.solar-catalog-divider {
+  height: 1px;
+  margin: 3px 6px;
+  background: rgba(0, 128, 220, 0.22);
+  flex-shrink: 0;
+}
+
+.solar-catalog-list .find-row.disabled {
+  opacity: 0.55;
+}
+
+.solar-right-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.solar-field-static {
+  font: 700 11px "JetBrains Mono", monospace;
+  color: var(--wii-text);
+  text-align: right;
+}
+
+select.solar-field-input {
+  padding: 0 4px;
+  cursor: pointer;
 }
 
 .solar-catalog-foot {
@@ -132,6 +182,7 @@
 }
 
 .solar-sky-preview-card {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -355,7 +406,11 @@
 .solar-editor {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+}
+
+.solar-editor .solar-group-label {
+  margin-top: 2px;
 }
 
 .solar-field {
