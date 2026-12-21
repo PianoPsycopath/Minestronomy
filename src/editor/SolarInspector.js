@@ -40,8 +40,7 @@ const hiresColor = color(
 const cometColor = color((e) => tintToHex(e.tint), (_, hex) => [[["tint"], hexToTint(hex)]]);
 const fixedColor = color((e) => e.color, (_, hex) => [[["color"], hex]]);
 
-const NAME = { fields: [text("Name", ["label"])] };
-const TEXTURES = { textures: true };
+const NAME_FIELD = text("Name", ["label"]);
 
 // Empty means null, which means the body orbits the system's primary star.
 const PARENT_FIELD = {
@@ -52,7 +51,6 @@ const PARENT_FIELD = {
   read: (e) => e.parentKey ?? "",
   write: (_, value) => [[["parentKey"], value]]
 };
-const SYSTEM = { title: "SYSTEM", fields: [PARENT_FIELD] };
 
 const ROLE_FIELD = {
   type: "select",
@@ -62,94 +60,98 @@ const ROLE_FIELD = {
   write: (_, value) => [[["role"], value]]
 };
 
-const SUN_SCHEMA = [
-  NAME,
-  TEXTURES,
-  { title: "APPEARANCE", fields: [fixedColor, num("Orrery marker scale", ["size"], 0.1, 10)] },
-  { title: "STAR", fields: [ROLE_FIELD] },
-  { note: "The Sun is the origin for now. Companion stars are stored but not simulated yet." }
+const TEXTURE_TAB = { id: "texture", label: "Texture", textures: true };
+const MOLANG_TAB = { id: "molang", label: "Molang", molang: true };
+
+const PLANET_ORBIT_FIELDS = [
+  num("Period (d)", ["el", 0], 1, 1e6),
+  num("Mean long. (°)", ["el", 1], -720, 720),
+  num("Perihelion long. (°)", ["el", 2], -720, 720),
+  num("Eccentricity", ["el", 3], 0, 0.95),
+  num("Semi-major (AU)", ["el", 4], 0.05, 100),
+  num("Inclination (°)", ["el", 5], 0, 90),
+  num("Asc. node (°)", ["el", 6], -720, 720)
 ];
 
-const EARTH_SCHEMA = [
-  NAME,
-  {
-    title: "OBSERVER",
-    fields: [
-      numD("Axial tilt (°)", ["tiltDeg"], 0, 90, EARTH_DEFAULTS.tiltDeg),
-      numD("Radius scale (latitude)", ["radiusScale"], 0.1, 10, EARTH_DEFAULTS.radiusScale),
-      numD("Year length (d)", ["yearLengthDays"], 1, 1e6, EARTH_DEFAULTS.yearLengthDays),
-      { type: "static", label: "Rotation", value: `${EARTH_ROTATION_HOURS} h (fixed)` }
-    ]
-  },
-  SYSTEM,
-  { note: "Radius scale changes how blocks map to latitude. Year length is the orbital period about the primary." }
+const COMET_ORBIT_FIELDS = [
+  num("Perihelion day", ["perihelionDay"], -1e7, 1e7),
+  num("Period (d)", ["period"], 200, 1e7),
+  num("Perihelion q (AU)", ["q"], 0.05, 2.5),
+  num("Inclination (°)", ["inc"], 0, 180),
+  num("Asc. node (°)", ["Om"], -360, 360),
+  num("Arg. perihelion (°)", ["w"], -360, 360)
 ];
 
-const MOON_SCHEMA = [
-  NAME,
-  TEXTURES,
-  {
-    title: "ORBIT",
-    fields: [
-      { ...PARENT_FIELD, label: "Parent (key)", placeholder: "earth", read: (e) => e.parentKey ?? "earth" },
-      numD("Distance scale", ["distanceScale"], 0.1, 10, 1)
-    ]
-  },
-  { note: "Distance scale is stored for the solar view. The sky math does not use it yet." }
-];
-
-const PLANET_ORBIT = {
-  title: "ORBIT",
-  fields: [
-    num("Period (d)", ["el", 0], 1, 1e6),
-    num("Mean long. (°)", ["el", 1], -720, 720),
-    num("Perihelion long. (°)", ["el", 2], -720, 720),
-    num("Eccentricity", ["el", 3], 0, 0.95),
-    num("Semi-major (AU)", ["el", 4], 0.05, 100),
-    num("Inclination (°)", ["el", 5], 0, 90),
-    num("Asc. node (°)", ["el", 6], -720, 720)
-  ]
-};
-
-const PLANET_BRIGHTNESS = {
-  title: "BRIGHTNESS",
-  fields: [num("Peak", ["peak"], 0, 1), num("Flux at max", ["fmax"], 1e-6, 100)]
-};
-
-const COMET_ORBIT = {
-  title: "ORBIT",
-  fields: [
-    num("Perihelion day", ["perihelionDay"], -1e7, 1e7),
-    num("Period (d)", ["period"], 200, 1e7),
-    num("Perihelion q (AU)", ["q"], 0.05, 2.5),
-    num("Inclination (°)", ["inc"], 0, 180),
-    num("Asc. node (°)", ["Om"], -360, 360),
-    num("Arg. perihelion (°)", ["w"], -360, 360)
-  ]
-};
-
-const SCHEMAS = {
-  sun: () => SUN_SCHEMA,
-  earth: () => EARTH_SCHEMA,
-  moon: () => MOON_SCHEMA,
+// Editor tabs per body kind. One tab shows at a time. Each tab holds fields, an optional note,
+// and either the texture slots (textures) or the Molang preview (molang).
+const TABS = {
+  sun: () => [
+    { id: "appearance", label: "Appearance", fields: [fixedColor, num("Orrery marker scale", ["size"], 0.1, 10)] },
+    TEXTURE_TAB,
+    {
+      id: "star",
+      label: "Star",
+      fields: [ROLE_FIELD],
+      note: "The Sun is the origin for now. Companion stars are stored but not simulated yet."
+    },
+    MOLANG_TAB
+  ],
+  earth: () => [
+    {
+      id: "observer",
+      label: "Observer",
+      fields: [
+        numD("Axial tilt (°)", ["tiltDeg"], 0, 90, EARTH_DEFAULTS.tiltDeg),
+        numD("Radius scale (latitude)", ["radiusScale"], 0.1, 10, EARTH_DEFAULTS.radiusScale),
+        numD("Year length (d)", ["yearLengthDays"], 1, 1e6, EARTH_DEFAULTS.yearLengthDays),
+        { type: "static", label: "Rotation", value: `${EARTH_ROTATION_HOURS} h (fixed)` }
+      ],
+      note: "Radius scale changes how blocks map to latitude. Year length is the orbital period about the primary."
+    },
+    { id: "system", label: "System", fields: [PARENT_FIELD] },
+    MOLANG_TAB
+  ],
+  moon: () => [
+    TEXTURE_TAB,
+    {
+      id: "orbit",
+      label: "Orbit",
+      fields: [
+        { ...PARENT_FIELD, label: "Parent (key)", placeholder: "earth", read: (e) => e.parentKey ?? "earth" },
+        numD("Distance scale", ["distanceScale"], 0.1, 10, 1)
+      ],
+      note: "Distance scale is stored for the solar view. The sky math does not use it yet."
+    },
+    MOLANG_TAB
+  ],
   planet: (view) => [
-    NAME,
-    TEXTURES,
-    view === "zoomed"
-      ? { title: "SPYGLASS", fields: [hiresColor, hiresNum("Size", "size", 0.5, 20)] }
-      : { title: "PARTICLE", fields: [planetColor, num("Particle size", ["size"], 0.5, 20)] },
-    PLANET_ORBIT,
-    SYSTEM,
-    PLANET_BRIGHTNESS
+    {
+      id: "particle",
+      label: view === "zoomed" ? "Spyglass" : "Particle",
+      fields:
+        view === "zoomed"
+          ? [hiresColor, hiresNum("Size", "size", 0.5, 20)]
+          : [planetColor, num("Particle size", ["size"], 0.5, 20)]
+    },
+    TEXTURE_TAB,
+    { id: "orbit", label: "Orbit", fields: PLANET_ORBIT_FIELDS },
+    { id: "system", label: "System", fields: [PARENT_FIELD] },
+    {
+      id: "brightness",
+      label: "Brightness",
+      fields: [num("Peak", ["peak"], 0, 1), num("Flux at max", ["fmax"], 1e-6, 100)]
+    },
+    MOLANG_TAB
   ],
   comet: () => [
-    NAME,
-    TEXTURES,
     {
-      title: "APPEARANCE",
+      id: "appearance",
+      label: "Appearance",
       fields: [cometColor, num("Brightness", ["brightScale"], 0.1, 20), num("Tail scale", ["tailScale"], 0.1, 10)]
     },
-    COMET_ORBIT
+    TEXTURE_TAB,
+    { id: "orbit", label: "Orbit", fields: COMET_ORBIT_FIELDS },
+    MOLANG_TAB
   ]
 };
 
@@ -189,13 +191,18 @@ function textureSlots(entry, view, loader) {
 }
 
 export class SolarInspector {
-  constructor(catalog, root, { particleLoader, onTextureChange }) {
+  // roots: { nameRoot, tabsRoot, root }. The name field and the tab bar stay put while the tab body changes.
+  constructor(catalog, roots, { particleLoader, onTextureChange, onTabChange }) {
     this.catalog = catalog;
-    this.root = root;
+    this.nameRoot = roots.nameRoot;
+    this.tabsRoot = roots.tabsRoot;
+    this.root = roots.root;
     this.particleLoader = particleLoader;
     this.onTextureChange = onTextureChange;
+    this.onTabChange = onTabChange;
     this.key = null;
     this.view = "normal";
+    this.tab = null;
     // The inspector does not redraw on its own edits. A redraw would remove keyboard focus.
     catalog.subscribe(({ type }) => {
       if (type !== "edit") this.render();
@@ -212,38 +219,54 @@ export class SolarInspector {
     this.render();
   }
 
-  render() {
-    this.root.replaceChildren();
-    const entry = this.catalog.get(this.key);
-    const schema = entry && SCHEMAS[entry.kind];
-    if (!schema) return;
-
-    for (const section of schema(this.view)) {
-      if (section.note) {
-        const note = el("p", "solar-note");
-        note.textContent = section.note;
-        this.root.appendChild(note);
-        continue;
-      }
-      if (section.textures) {
-        this.renderTextures(entry);
-        continue;
-      }
-      if (section.title) this.root.appendChild(this.renderTitle(section.title));
-      for (const spec of section.fields) this.root.appendChild(this.renderField(entry, spec));
-    }
+  setTab(id) {
+    this.tab = id;
+    this.render();
   }
 
-  renderTitle(label) {
-    const title = el("div", "solar-group-label");
-    title.textContent = label;
-    return title;
+  render() {
+    this.root.replaceChildren();
+    this.tabsRoot.replaceChildren();
+    this.nameRoot.replaceChildren();
+    const entry = this.catalog.get(this.key);
+    const tabs = entry && TABS[entry.kind]?.(this.view);
+    if (!tabs) {
+      this.onTabChange?.(null);
+      return;
+    }
+    // Keep the current tab when the next body has one with the same id, otherwise fall back to the first.
+    const active = tabs.find((t) => t.id === this.tab) ?? tabs[0];
+    this.tab = active.id;
+
+    this.nameRoot.appendChild(this.renderField(entry, NAME_FIELD));
+    this.tabsRoot.append(
+      ...tabs.map((tab) => {
+        const button = el("button", `solar-tab${tab === active ? " active" : ""}`);
+        button.type = "button";
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", String(tab === active));
+        button.textContent = tab.label;
+        button.onclick = () => this.setTab(tab.id);
+        return button;
+      })
+    );
+
+    if (!active.molang) this.renderTabBody(entry, active);
+    this.onTabChange?.(active.id);
+  }
+
+  renderTabBody(entry, tab) {
+    if (tab.textures) this.renderTextures(entry);
+    for (const spec of tab.fields ?? []) this.root.appendChild(this.renderField(entry, spec));
+    if (tab.note) {
+      const note = el("p", "solar-note");
+      note.textContent = tab.note;
+      this.root.appendChild(note);
+    }
   }
 
   renderTextures(entry) {
     const slots = textureSlots(entry, this.view, this.particleLoader);
-    if (!slots.length) return;
-    this.root.appendChild(this.renderTitle("TEXTURE"));
     for (const slot of slots) this.root.appendChild(this.renderTextureRow(entry, slot));
   }
 

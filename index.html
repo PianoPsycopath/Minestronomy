@@ -44,7 +44,9 @@
         </button>
       </div>
 
-      <div class="solar-actions">
+      <div id="solarCatalogTabs" class="solar-tabs" role="tablist" aria-label="Catalog category"></div>
+
+      <div id="solarAddRow" class="solar-actions">
         <button id="solarAddPlanet" class="wii-pill-btn aqua sm" type="button">+ Planet</button>
         <button id="solarAddComet" class="wii-pill-btn aqua sm" type="button">+ Comet</button>
       </div>
@@ -106,17 +108,18 @@
       </div>
     </div>
 
-    <div class="solar-right-scroll">
-      <div id="solarInfo" class="solar-info"></div>
+    <div id="solarInfo" class="solar-info"></div>
 
+    <div id="solarName" class="solar-name-row"></div>
+    <div id="solarTabs" class="solar-tabs" role="tablist" aria-label="Inspector section"></div>
+
+    <div class="solar-tab-body">
       <div id="solarInspector" class="solar-editor"></div>
+      <div id="solarMolang" class="solar-molang-box" hidden></div>
+    </div>
 
-      <div class="solar-actions">
-        <button id="solarResetBody" class="wii-pill-btn sm" type="button">Reset body</button>
-      </div>
-
-      <div class="solar-group-label">MOLANG PREVIEW</div>
-      <div id="solarMolang" class="solar-molang-box"></div>
+    <div class="solar-actions solar-right-foot">
+      <button id="solarResetBody" class="wii-pill-btn sm" type="button">Reset body</button>
     </div>
   </aside>
 

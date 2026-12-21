@@ -149,7 +149,8 @@ export class MolangPreview {
     this.root.replaceChildren(this.headRow, this.filePathEl, this.codeEl);
 
     catalog.subscribe(() => {
-      if (this.key) this.render();
+      // Skip the rebuild while the Molang tab is not showing.
+      if (this.key && !this.root.hidden) this.render();
     });
   }
 

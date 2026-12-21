@@ -4,15 +4,18 @@ import { readObserver } from "./observer.js";
 import { SolarInspector } from "../editor/SolarInspector.js";
 import { MiniSkyPreview } from "../editor/MiniSkyPreview.js";
 import { MolangPreview } from "../editor/MolangPreview.js";
-import { CATALOG_GROUPS, groupOf } from "../editor/CelestialCatalog.js";
+import { CATALOG_TABS, DEFAULT_CATALOG_TAB, tabOf } from "../editor/CelestialCatalog.js";
 
-// Within a group: planets sort by semi-major axis, the Earth system lists Earth before its moons.
-const GROUP_SORT = {
-  planets: (a, b) => (a.entry.el?.[4] ?? 0) - (b.entry.el?.[4] ?? 0),
-  earth: (a, b) => (a.entry.kind === "earth" ? 0 : 1) - (b.entry.kind === "earth" ? 0 : 1)
+// Planets tab: sorted by semi-major axis. Earth has no orbital elements, so it counts as 1 AU.
+const semiMajor = ({ entry }) => (entry.kind === "earth" ? 1 : entry.el?.[4] ?? 0);
+const TAB_SORT = {
+  planets: (a, b) => semiMajor(a) - semiMajor(b)
 };
 
-// Manages the Solar System left panel (Catalog <-> View Settings) and right-hand Object Inspector panel.
+// Tabs that have an add button. Stars and moons have none yet.
+const ADD_BUTTON = { planets: "solarAddPlanet", comets: "solarAddComet" };
+
+// Manages the Solar System left panel (Catalog tabs <-> View Settings) and the right-hand Object Inspector panel.
 export class SolarHud {
   constructor(app) {
     this.app = app;
@@ -21,11 +24,17 @@ export class SolarHud {
     this.rows = [];
     this.selectedKey = null;
     this.leftMode = "catalog";
+    this.leftTab = DEFAULT_CATALOG_TAB;
 
-    this.inspector = new SolarInspector(this.catalog, $("solarInspector"), {
-      particleLoader: app.particleLoader,
-      onTextureChange: () => this.onTexturesChanged()
-    });
+    this.inspector = new SolarInspector(
+      this.catalog,
+      { nameRoot: $("solarName"), tabsRoot: $("solarTabs"), root: $("solarInspector") },
+      {
+        particleLoader: app.particleLoader,
+        onTextureChange: () => this.onTexturesChanged(),
+        onTabChange: id => this.onInspectorTab(id)
+      }
+    );
     this.molang = new MolangPreview(this.catalog, $("solarMolang"));
     this.miniPreview = new MiniSkyPreview(
       $("solarPreviewCanvas"),
@@ -34,6 +43,8 @@ export class SolarHud {
       app.particleLoader
     );
 
+    this.buildTabs();
+    this.syncTabBar();
     this.buildRows();
     this.bindLeftPanel();
     this.bindRightPanel();
@@ -92,6 +103,48 @@ export class SolarHud {
     });
   }
 
+  buildTabs() {
+    $("solarCatalogTabs").replaceChildren(
+      ...CATALOG_TABS.map(tab => {
+        const btn = el("button", "solar-tab");
+        btn.type = "button";
+        btn.dataset.tab = tab.id;
+        btn.setAttribute("role", "tab");
+        btn.textContent = tab.label;
+        btn.onclick = () => this.setLeftTab(tab.id);
+        return btn;
+      })
+    );
+  }
+
+  // Highlights the active tab and shows only the add button that belongs to it.
+  syncTabBar() {
+    for (const btn of $("solarCatalogTabs").children) {
+      const active = btn.dataset.tab === this.leftTab;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    }
+    for (const [tab, id] of Object.entries(ADD_BUTTON)) $(id).hidden = tab !== this.leftTab;
+    $("solarAddRow").hidden = !ADD_BUTTON[this.leftTab];
+  }
+
+  setLeftTab(id) {
+    const next = CATALOG_TABS.some(t => t.id === id) ? id : DEFAULT_CATALOG_TAB;
+    if (next === this.leftTab) return;
+    this.leftTab = next;
+    this.syncTabBar();
+    this.buildRows();
+    this.update();
+  }
+
+  // The Molang preview shares the tab body with the editor fields and shows only on its own tab.
+  onInspectorTab(id) {
+    const molang = id === "molang";
+    $("solarInspector").hidden = molang;
+    $("solarMolang").hidden = !molang;
+    if (molang && this.selectedKey) this.molang.show(this.selectedKey);
+  }
+
   setLeftMode(mode) {
     this.leftMode = mode === "settings" ? "settings" : "catalog";
     $("solarCatalogView").hidden = this.leftMode !== "catalog";
@@ -112,6 +165,7 @@ export class SolarHud {
     this.miniPreview.syncStarbox();
   }
 
+  // Renders only the active tab's bodies.
   buildRows() {
     const list = $("solarFocusList");
     list.replaceChildren();
@@ -120,29 +174,27 @@ export class SolarHud {
     this.cometSig = "";
     this.cometDivider = el("div", "solar-catalog-divider");
 
-    const buckets = new Map(CATALOG_GROUPS.map(g => [g.id, []]));
+    const items = [];
     for (const body of this.scene.bodies) {
       const entry = this.catalog.get(body.key);
-      if (entry) buckets.get(groupOf(entry)).push({ body, entry });
+      if (entry && tabOf(entry) === this.leftTab) items.push({ body, entry });
     }
+    const sort = TAB_SORT[this.leftTab];
+    if (sort) items.sort(sort);
 
-    for (const group of CATALOG_GROUPS) {
-      const items = buckets.get(group.id);
-      if (!items.length) continue;
-      const header = el("div", "solar-group-label solar-catalog-group");
-      header.textContent = group.label;
-      list.appendChild(header);
-      const sort = GROUP_SORT[group.id];
-      if (sort) items.sort(sort);
-      for (const { body, entry } of items) this.addRow(list, body, entry, group.id);
+    if (!items.length) {
+      const empty = el("p", "solar-catalog-empty");
+      empty.textContent = "Nothing here yet.";
+      list.appendChild(empty);
+      return;
     }
+    for (const { body, entry } of items) this.addRow(list, body, entry, this.leftTab);
   }
 
   addRow(list, body, entry, group) {
     {
       const row = el("button", "find-row");
       row.type = "button";
-      if (entry.kind === "moon") row.classList.add("nested");
       const dot = el("span", "sw-dot");
       dot.style.background = body.color;
       const name = el("span", "find-name");
@@ -220,6 +272,8 @@ export class SolarHud {
     const validKey = key && this.catalog.has(key) ? key : null;
     this.selectedKey = validKey;
     this.scene.setSelected(validKey);
+    // Selecting from the 3D view (or a newly added body) brings its category tab forward.
+    if (validKey) this.setLeftTab(tabOf(this.catalog.get(validKey)));
 
     const isSolarTab = this.app.state.activeTab === "solar";
     this.syncPanelVisibility(isSolarTab);
@@ -227,7 +281,6 @@ export class SolarHud {
     if (validKey) {
       this.syncRightHeader();
       this.inspector.show(validKey);
-      this.molang.show(validKey);
       this.syncActions();
       this.renderPreviewNow();
     }

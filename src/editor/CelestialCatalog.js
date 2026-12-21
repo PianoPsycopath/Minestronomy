@@ -8,23 +8,28 @@ export const EARTH_ROTATION_HOURS = 24;
 
 export const EARTH_DEFAULTS = Object.freeze({ tiltDeg: 23.5, radiusScale: 1, yearLengthDays: 365.25 });
 
-// Catalog list groups, in display order.
-export const CATALOG_GROUPS = Object.freeze([
-  { id: "stars", label: "STARS" },
-  { id: "planets", label: "PLANETS" },
-  { id: "earth", label: "EARTH SYSTEM" },
-  { id: "comets", label: "COMETS" }
+// Left-panel catalog tabs, in display order. The ids are also the tab ids used by SolarHud.
+export const CATALOG_TABS = Object.freeze([
+  { id: "stars", label: "Stars" },
+  { id: "planets", label: "Planets" },
+  { id: "moons", label: "Moons" },
+  { id: "comets", label: "Comets" }
 ]);
+export const DEFAULT_CATALOG_TAB = "planets";
 
-export function groupOf(entry) {
+// Earth is the home planet, so it lists with the planets.
+export function tabOf(entry) {
   switch (entry?.kind) {
     case "sun": return "stars";
-    case "earth":
-    case "moon": return "earth";
+    case "moon": return "moons";
     case "comet": return "comets";
     default: return "planets";
   }
 }
+
+// Older names, kept so existing imports keep working.
+export const CATALOG_GROUPS = CATALOG_TABS;
+export const groupOf = tabOf;
 
 // This template places a custom planet between Mars and Jupiter.
 const PLANET_TEMPLATE = Object.freeze({
