@@ -279,6 +279,7 @@ export class SolarHud {
     }
     this.update();
     this.renderPreviewNow();
+    this.app.music?.sync();
   }
 
   // Selection and camera focus differ. A dormant comet can be selected and edited even though it cannot take the camera.
@@ -305,6 +306,7 @@ export class SolarHud {
       this.renderPreviewNow();
     }
     this.update();
+    this.app.music?.sync();
   }
 
   syncRightHeader() {

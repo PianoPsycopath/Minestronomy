@@ -25,6 +25,7 @@ export class TabController {
     this.app.pickCard.hide();
     this.applyView();
     if (tabName === "forecast") this.app.forecast.update();
+    this.app.music.sync();
   }
 
   // Shows the sky canvas or the solar system canvas.

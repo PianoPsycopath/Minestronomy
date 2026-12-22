@@ -11,6 +11,7 @@ export class ExportPanel {
       const prev = btn.textContent;
       btn.textContent = "Packaging...";
       await exportBedrockAddon(app.particleLoader, app.skyScene, "Minestronomy", app.state.catalog);
+      app.music?.notifyExported();
       btn.textContent = "Exported!";
       setTimeout(() => {
         btn.textContent = prev;

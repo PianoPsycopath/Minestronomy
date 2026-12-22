@@ -15,6 +15,7 @@ import { TelemetryPanel } from "./TelemetryPanel.js";
 import { ForecastPanel } from "./forecast/ForecastPanel.js";
 import { initSegThumbs } from "./segThumb.js";
 import { initSound } from "./sound.js";
+import { MusicController } from "./music.js";
 
 const PANEL_REFRESH_FRAMES = 4;
 
@@ -44,6 +45,7 @@ export class UIController {
     this.exportPanel.renderTextureStatusList();
     initSegThumbs();
     initSound();
+    this.music = new MusicController(this);
   }
 
   renderFrame(s, observer, dt) {
@@ -93,6 +95,7 @@ export class UIController {
     const observer = readObserver();
     const s = calc(this.state.t, observer.Z, this.state.catalog);
     const rendered = this.renderFrame(s, observer, dt);
+    this.music.tick(s);
 
     if (this.frameN++ % PANEL_REFRESH_FRAMES === 0) this.refreshPanels(s, observer, rendered);
   }
