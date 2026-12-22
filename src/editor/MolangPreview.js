@@ -7,6 +7,15 @@ import { buildCometParticleJson, buildCometTailParticleJson } from "../export/be
 import { buildMoonParticleJson } from "../export/bedrock/particles/moon.js";
 import { buildSunParticleJson } from "../export/bedrock/particles/sun.js";
 import { el } from "../ui/dom.js";
+import { liveData, formatLive } from "./molangLive.js";
+
+const LIVE_INTERVAL_MS = 80; // about 12 updates per second
+
+function flash(node) {
+  node.classList.remove("molang-flash");
+  void node.offsetWidth;
+  node.classList.add("molang-flash");
+}
 
 function splitStatements(expr) {
   if (!expr) return "";
@@ -134,6 +143,9 @@ export class MolangPreview {
     this.root = root;
     this.key = null;
     this.activeTabId = "entity";
+    this.active = false; // The inspector's Molang tab is showing.
+    this.live = true; // The person's choice, kept while they move between bodies.
+    this.code = "";
 
     this.headRow = el("div", "molang-head-row");
     this.tabsBox = el("div", "molang-tabs");
@@ -141,12 +153,24 @@ export class MolangPreview {
     this.copyBtn.type = "button";
     this.copyBtn.textContent = "Copy";
     this.copyBtn.onclick = () => this.copyCurrent();
-    this.headRow.append(this.tabsBox, this.copyBtn);
+    this.liveBtn = el("button", "molang-tab active");
+    this.liveBtn.type = "button";
+    this.liveBtn.textContent = "Live";
+    this.liveBtn.setAttribute("aria-pressed", "true");
+    this.liveBtn.onclick = () => {
+      this.live = !this.live;
+      this.liveBtn.classList.toggle("active", this.live);
+      this.liveBtn.setAttribute("aria-pressed", String(this.live));
+      this.syncFocus();
+      this.render();
+    };
+    this.headRow.append(this.tabsBox, this.liveBtn, this.copyBtn);
+    this.liveEl = el("div", "molang-live");
 
     this.filePathEl = el("div", "molang-file-tag");
     this.codeEl = el("pre", "molang-code");
 
-    this.root.replaceChildren(this.headRow, this.filePathEl, this.codeEl);
+    this.root.replaceChildren(this.headRow, this.filePathEl, this.liveEl, this.codeEl);
 
     catalog.subscribe(() => {
       // Skip the rebuild while the Molang tab is not showing.
@@ -162,8 +186,70 @@ export class MolangPreview {
     this.render();
   }
 
+  setActive(on) {
+    this.active = on;
+    this.syncFocus();
+  }
+
+  syncFocus() {
+    this.root.closest(".wii-solar-right")?.classList.toggle("solar-focus", this.active && this.live);
+  }
+
+  updateLive(s, phi) {
+    if (!this.active || !this.live || this.root.hidden) return;
+    const now = performance.now();
+    if (now - this.lastLive < LIVE_INTERVAL_MS) return;
+    const entry = this.catalog.get(this.key);
+    if (!entry) return;
+    this.lastLive = now;
+
+    const { vars, rows } = liveData(entry, s, phi);
+    for (const { node, name, index, last } of this.lines) {
+      const value = Array.isArray(vars[name]) ? vars[name][index] : last ? vars[name] : undefined;
+      if (value !== undefined) node.dataset.live = `= ${formatLive(value)}`;
+    }
+    rows.forEach(([label, text, state, linked], i) => {
+      let cell = this.liveEl.children[i];
+      if (!cell) {
+        cell = el("span", "molang-live-cell");
+        this.liveEl.appendChild(cell);
+      }
+      cell.textContent = `${label} ${text}`;
+      if (state === undefined) return;
+      if (this.states.has(label) && this.states.get(label) !== state) {
+        flash(cell);
+        const line = this.lines.findLast(l => l.name === linked);
+        if (line) flash(line.node);
+      }
+      this.states.set(label, state);
+    });
+  }
+
+  renderCode(entry) {
+    this.lines = [];
+    this.states = new Map();
+    this.lastLive = 0;
+    this.liveEl.replaceChildren();
+    this.liveEl.hidden = !this.live;
+    this.codeEl.classList.toggle("live", this.live);
+    const prefix = `${entry.key}_`;
+    const seen = new Map();
+    const nodes = this.code.split("\n").flatMap(text => {
+      const node = el("span", "molang-line");
+      node.textContent = text;
+      let name = text.match(/^\s*variable\.astrum_(\w+)\s*=/)?.[1];
+      if (name?.startsWith(prefix)) name = name.slice(prefix.length);
+      const index = seen.get(name) ?? 0;
+      if (name) seen.set(name, index + 1);
+      this.lines.push({ node, name, index, last: false });
+      return [node, "\n"];
+    });
+    for (const line of this.lines) line.last = line.index === seen.get(line.name) - 1;
+    this.codeEl.replaceChildren(...nodes.slice(0, -1));
+  }
+
   async copyCurrent() {
-    const text = this.codeEl.textContent || "";
+    const text = this.code;
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -179,7 +265,10 @@ export class MolangPreview {
   render() {
     const entry = this.catalog.get(this.key);
     if (!entry) {
+      this.code = "";
+      this.lines = [];
       this.codeEl.textContent = "";
+      this.liveEl.replaceChildren();
       this.filePathEl.textContent = "";
       this.tabsBox.replaceChildren();
       return;
@@ -205,6 +294,7 @@ export class MolangPreview {
 
     const active = tabs.find(t => t.id === this.activeTabId) || tabs[0];
     this.filePathEl.textContent = active?.file || "";
-    this.codeEl.textContent = active?.code || "";
+    this.code = active?.code || "";
+    this.renderCode(entry);
   }
 }

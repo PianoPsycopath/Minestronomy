@@ -192,7 +192,7 @@ function textureSlots(entry, view, loader) {
 
 export class SolarInspector {
   // roots: { nameRoot, tabsRoot, root }. The name field and the tab bar stay put while the tab body changes.
-  constructor(catalog, roots, { particleLoader, onTextureChange, onTabChange }) {
+  constructor(catalog, roots, { particleLoader, onTextureChange, onTabChange, onTabSwitch }) {
     this.catalog = catalog;
     this.nameRoot = roots.nameRoot;
     this.tabsRoot = roots.tabsRoot;
@@ -200,6 +200,7 @@ export class SolarInspector {
     this.particleLoader = particleLoader;
     this.onTextureChange = onTextureChange;
     this.onTabChange = onTabChange;
+    this.onTabSwitch = onTabSwitch;
     this.key = null;
     this.view = "normal";
     this.tab = null;
@@ -220,8 +221,13 @@ export class SolarInspector {
   }
 
   setTab(id) {
+    if (id === this.tab) return;
+    const order = (TABS[this.catalog.get(this.key)?.kind]?.(this.view) ?? []).map((t) => t.id);
+    const dir = order.indexOf(id) > order.indexOf(this.tab) ? 1 : -1;
     this.tab = id;
     this.render();
+    this.root.parentElement.scrollTop = 0;
+    this.onTabSwitch?.(dir);
   }
 
   render() {

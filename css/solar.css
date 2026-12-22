@@ -56,6 +56,7 @@
 .solar-catalog-list {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding-right: 2px;
   display: flex;
@@ -72,17 +73,25 @@
 
 /* Segmented tab bar, shared by the catalog (left) and the inspector (right). */
 .solar-tabs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 3px;
   flex-shrink: 0;
 }
 
+/* Five or more tabs (planets) do not fit in one row, so they use equal thirds. */
+.solar-tabs:has(> :nth-child(5)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .solar-tab {
-  flex: 1 1 auto;
   height: 24px;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 2px solid var(--wii-border);
   border-radius: 999px;
   background: var(--aero-btn);
@@ -135,6 +144,7 @@
 .solar-tab-body {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -565,4 +575,58 @@ select.solar-field-input {
   font: 500 10.2px/1.45 "JetBrains Mono", monospace;
   white-space: pre;
   user-select: text;
+}
+
+.wii-solar-right.solar-focus {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 120px);
+  z-index: 25;
+}
+
+.solar-focus .solar-preview-viewport {
+  width: min(240px, 100%);
+  align-self: center;
+}
+
+.solar-focus .molang-code {
+  max-height: max(220px, 40vh);
+}
+
+.molang-head-row .molang-tabs {
+  margin-right: auto;
+}
+
+.molang-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.molang-live[hidden] {
+  display: none;
+}
+
+.molang-live-cell {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(117, 220, 255, 0.12);
+  color: #d9f3ff;
+  font: 700 10.5px "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.molang-code.live .molang-line::before {
+  content: attr(data-live);
+  display: inline-block;
+  width: 14ch;
+  color: #7dffb2;
+  font-variant-numeric: tabular-nums;
+}
+
+.molang-flash {
+  animation: molang-flash 0.9s ease-out;
+}
+
+@keyframes molang-flash {
+  from { background-color: rgba(255, 210, 80, 0.75); }
 }

@@ -15,6 +15,18 @@ const TAB_SORT = {
 // Tabs that have an add button. Stars and moons have none yet.
 const ADD_BUTTON = { planets: "solarAddPlanet", comets: "solarAddComet" };
 
+// Replays the slide on a tab body. dir is 1 for a tab to the right, -1 for a tab to the left.
+function slideIn(node, dir) {
+  node.classList.remove("solar-slide-in");
+  node.style.setProperty("--slide-from", `${dir * 14}px`);
+  void node.offsetWidth; // Forces a reflow so the animation can restart.
+  node.classList.add("solar-slide-in");
+  // The class comes off afterwards, so reopening a hidden panel does not replay it.
+  node.onanimationend = e => {
+    if (e.target === node) node.classList.remove("solar-slide-in");
+  };
+}
+
 // Manages the Solar System left panel (Catalog tabs <-> View Settings) and the right-hand Object Inspector panel.
 export class SolarHud {
   constructor(app) {
@@ -32,7 +44,8 @@ export class SolarHud {
       {
         particleLoader: app.particleLoader,
         onTextureChange: () => this.onTexturesChanged(),
-        onTabChange: id => this.onInspectorTab(id)
+        onTabChange: id => this.onInspectorTab(id),
+        onTabSwitch: dir => slideIn($($("solarInspector").hidden ? "solarMolang" : "solarInspector"), dir)
       }
     );
     this.molang = new MolangPreview(this.catalog, $("solarMolang"));
@@ -131,10 +144,15 @@ export class SolarHud {
   setLeftTab(id) {
     const next = CATALOG_TABS.some(t => t.id === id) ? id : DEFAULT_CATALOG_TAB;
     if (next === this.leftTab) return;
+    const order = CATALOG_TABS.map(t => t.id);
+    const dir = order.indexOf(next) > order.indexOf(this.leftTab) ? 1 : -1;
     this.leftTab = next;
     this.syncTabBar();
     this.buildRows();
     this.update();
+    const list = $("solarFocusList");
+    list.scrollTop = 0;
+    slideIn(list, dir);
   }
 
   // The Molang preview shares the tab body with the editor fields and shows only on its own tab.
@@ -142,6 +160,7 @@ export class SolarHud {
     const molang = id === "molang";
     $("solarInspector").hidden = molang;
     $("solarMolang").hidden = !molang;
+    this.molang.setActive(molang);
     if (molang && this.selectedKey) this.molang.show(this.selectedKey);
   }
 
@@ -271,6 +290,7 @@ export class SolarHud {
   select(key) {
     const validKey = key && this.catalog.has(key) ? key : null;
     this.selectedKey = validKey;
+    if (!validKey) this.molang.setActive(false);
     this.scene.setSelected(validKey);
     // Selecting from the 3D view (or a newly added body) brings its category tab forward.
     if (validKey) this.setLeftTab(tabOf(this.catalog.get(validKey)));
@@ -317,6 +337,7 @@ export class SolarHud {
     const entry = this.catalog.get(this.selectedKey);
     if (!entry) return;
     this.miniPreview.render(entry, s, phi, this.catalog);
+    this.molang.updateLive(s, phi);
   }
 
   update() {

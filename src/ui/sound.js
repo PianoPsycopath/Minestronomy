@@ -45,8 +45,8 @@ function blip({ from, to, ms, vol }) {
 }
 
 function voiceFor(target) {
-  if (target.closest(".wii-tab")) return VOICES.tab;
-  if (target.closest(".wii-seg, .wii-step-btn, .find-row, .fc-next-chip, input[type=checkbox]")) return VOICES.tick;
+  if (target.closest(".wii-tab, .solar-tab")) return VOICES.tab;
+  if (target.closest(".wii-seg, .solar-mode-btn, .molang-tab, .wii-step-btn, .find-row, .fc-next-chip, input[type=checkbox]")) return VOICES.tick;
   if (target.closest("button")) return VOICES.pop;
   return null;
 }
