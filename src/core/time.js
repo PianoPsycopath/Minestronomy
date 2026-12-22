@@ -33,3 +33,7 @@ export function hhmm12(td) {
   const h12 = h24 % 12 || 12;
   return `${h12}:${min} ${ampm}`;
 }
+
+// The app starts on the first day at tick 13000 (about 7 PM).
+export const DEFAULT_TOTAL_TICKS = 13000;
+export const DEFAULT_T = totalTicksToTime(DEFAULT_TOTAL_TICKS);

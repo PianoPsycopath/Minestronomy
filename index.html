@@ -177,7 +177,7 @@
       <button id="topModeToggle" class="wii-date-pill" title="Toggle Calendar Date / Minecraft Ticks">
         <span id="topDateText">Tuesday, January 1st, Year 0</span>
       </button>
-      <div id="clk" class="wii-digital-clock">12:00 AM</div>
+      <div id="clk" class="wii-digital-clock">7:00 PM (19:00)</div>
     </div>
   </header>
 
@@ -369,7 +369,7 @@
 
       <div id="tickInputGroup" class="day-spin" hidden>
         <button id="tickPrev" class="wii-step-btn" title="-1000 Ticks">−</button>
-        <input id="totalTickInput" type="number" step="100" value="18000" aria-label="Total Ticks">
+        <input id="totalTickInput" type="number" step="100" value="13000" aria-label="Total Ticks">
         <button id="tickNext" class="wii-step-btn" title="+1000 Ticks">+</button>
       </div>
     </div>
@@ -380,9 +380,9 @@
         <span>06:00 (0t)</span>
         <span>12:00 (6000t)</span>
         <span>18:00 (12000t)</span>
-        <span id="todReadout">TOD: 18000t</span>
+        <span id="todReadout">TOD: 13000t</span>
       </div>
-      <input id="tod" type="range" min="0" max="0.9999" step="0.0005" value="0" aria-label="Time of day">
+      <input id="tod" type="range" min="0" max="0.9999" step="0.0005" value="0.7917" aria-label="Time of day">
     </div>
 
     <div class="wii-speed-ctrl">
@@ -403,7 +403,7 @@
       </svg>
       <div class="cmd-btn-stack">
         <span class="cmd-caption">COPY COMMAND</span>
-        <code id="cmdPreview">/time set 18000</code>
+        <code id="cmdPreview">/time set 13000</code>
       </div>
     </button>
   </footer>
