@@ -684,12 +684,37 @@
 
 .fc-rail .fc-next-kinds {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
   gap: 4px;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+
+/* The shared segment style adds a non-button item. It must not take a grid cell. */
+.fc-rail .fc-next-kinds::before,
+.fc-rail .fc-next-kinds::after,
+.fc-rail .fc-next-kinds > :not(.wii-seg) {
+  position: absolute;
+}
+
+.fc-rail .fc-next-kinds .wii-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 6px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fc-rail .fc-next-list {
@@ -701,11 +726,24 @@
 
 .fc-rail .fc-next-chip {
   flex: none;
+  align-items: stretch;
+  box-sizing: border-box;
   width: 100%;
+  padding: 5px 10px;
+  line-height: 1.3;
+}
+
+.fc-rail .fc-next-chip > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fc-rail .fc-next-more {
   align-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
   text-align: center;
 }
 

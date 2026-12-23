@@ -36,7 +36,7 @@ export function renderNextBar(panel) {
     );
     chip.type = "button";
     chip.style.setProperty("--k", EVENT_KINDS[ev.kind].color);
-    chip.title = ev.sub;
+    chip.title = `${ev.title}\n${ev.sub}`;
     chip.onclick = () => panel.goToDay(d);
     list.appendChild(chip);
   }

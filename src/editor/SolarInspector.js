@@ -1,5 +1,6 @@
 import { el } from "../ui/dom.js";
 import { COMET_BASE } from "../config/index.js";
+import { BASE_EARTH_RADIUS_KM, EARTH_RADIUS_BLOCKS } from "../config/world.js";
 import { EARTH_DEFAULTS, EARTH_ROTATION_HOURS } from "./CelestialCatalog.js";
 import { rgbStringToHex, hexToRgbString, tintToHex, hexToTint } from "./colorConvert.js";
 
@@ -17,6 +18,31 @@ const numD = (label, path, min, max, def) => {
   const base = at(path);
   return { type: "number", label, min, max, ...base, read: (e) => base.read(e) ?? def };
 };
+const round = (value, digits) => Number(value.toFixed(digits));
+
+// Two views of the stored radiusScale. Fields with the same link refresh each other.
+const RADIUS_MIN = 0.1;
+const RADIUS_MAX = 10;
+const radiusScaleOf = (e) => e.radiusScale ?? EARTH_DEFAULTS.radiusScale;
+const EARTH_RADIUS_KM_FIELD = {
+  type: "number",
+  label: "Radius (km)",
+  link: "radius",
+  min: BASE_EARTH_RADIUS_KM * RADIUS_MIN,
+  max: BASE_EARTH_RADIUS_KM * RADIUS_MAX,
+  read: (e) => round(radiusScaleOf(e) * BASE_EARTH_RADIUS_KM, 2),
+  write: (_, km) => [[["radiusScale"], km / BASE_EARTH_RADIUS_KM]]
+};
+const EARTH_RADIUS_SCALE_FIELD = {
+  type: "number",
+  label: "Radius scale",
+  link: "radius",
+  min: RADIUS_MIN,
+  max: RADIUS_MAX,
+  read: (e) => round(radiusScaleOf(e), 6),
+  write: (_, value) => [[["radiusScale"], value]]
+};
+
 const color = (read, write) => ({ type: "color", label: "Color", read, write });
 
 const hiresNum = (label, key, min, max) => ({
@@ -102,11 +128,12 @@ const TABS = {
       label: "Observer",
       fields: [
         numD("Axial tilt (°)", ["tiltDeg"], 0, 90, EARTH_DEFAULTS.tiltDeg),
-        numD("Radius scale (latitude)", ["radiusScale"], 0.1, 10, EARTH_DEFAULTS.radiusScale),
+        EARTH_RADIUS_KM_FIELD,
+        EARTH_RADIUS_SCALE_FIELD,
         numD("Year length (d)", ["yearLengthDays"], 1, 1e6, EARTH_DEFAULTS.yearLengthDays),
         { type: "static", label: "Rotation", value: `${EARTH_ROTATION_HOURS} h (fixed)` }
       ],
-      note: "Radius scale changes how blocks map to latitude. Year length is the orbital period about the primary."
+      note: `Radius and scale are linked. They set how Z maps to latitude (scale 1 = ${EARTH_RADIUS_BLOCKS.toLocaleString("en-US")} blocks). Rotation stays 24 h. Year length is the orbital period about the primary.`
     },
     { id: "system", label: "System", fields: [PARENT_FIELD] },
     MOLANG_TAB
@@ -363,7 +390,11 @@ export class SolarInspector {
     row.append(name, input);
 
     const fresh = () => this.catalog.get(entry.key);
-    const commit = (value) => this.catalog.setMany(entry.key, spec.write(fresh(), value));
+    const commit = (value) => {
+      this.catalog.setMany(entry.key, spec.write(fresh(), value));
+      if (!spec.link) return;
+      for (const other of this.root.querySelectorAll(`[data-link="${spec.link}"]`)) other.refresh();
+    };
 
     if (spec.type === "static") {
       const value = el("span", "solar-field-static");
@@ -399,6 +430,10 @@ export class SolarInspector {
       input.step = "any";
       input.placeholder = spec.nullable ? "always on" : "";
       input.value = spec.read(entry) ?? "";
+      if (spec.link) {
+        input.dataset.link = spec.link;
+        input.refresh = () => (input.value = spec.read(fresh()));
+      }
       input.onchange = () => this.commitNumber(spec, input, fresh, commit);
     }
     return row;
