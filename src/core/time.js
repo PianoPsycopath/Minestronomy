@@ -37,3 +37,6 @@ export function hhmm12(td) {
 // The app starts on the first day at tick 13000 (about 7 PM).
 export const DEFAULT_TOTAL_TICKS = 13000;
 export const DEFAULT_T = totalTicksToTime(DEFAULT_TOTAL_TICKS);
+
+// Bedrock speed: one day takes 20 real minutes. The unit is days per second.
+export const DEFAULT_WARP_D_PER_S = 1 / 1200;

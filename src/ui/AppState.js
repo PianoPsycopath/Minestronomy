@@ -9,7 +9,7 @@ export class AppState {
     // The editor and the export read the same catalog instance.
     this.catalog = catalog;
     this.t = DEFAULT_T;
-    this.playing = false;
+    this.playing = true;
     // tickMode follows dockMode. Other modules read tickMode.
     this.dockMode = "date";
     this.tickMode = false;

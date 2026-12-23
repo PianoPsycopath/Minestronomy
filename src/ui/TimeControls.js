@@ -1,7 +1,7 @@
 import { $ } from "./dom.js";
 import { MONTHS } from "../config/index.js";
 import { getCalendarInfo, getDayFromDate } from "../core/calendar.js";
-import { getTickInfo, totalTicksToTime, hhmm12, hhmm24 } from "../core/time.js";
+import { getTickInfo, totalTicksToTime, hhmm12, hhmm24, DEFAULT_WARP_D_PER_S } from "../core/time.js";
 
 const DOCK_MODES = {
   date: { caption: "CALENDAR DATE", chip: "Date", group: "dateInputGroup" },
@@ -15,6 +15,8 @@ export class TimeControls {
     this.app = app;
     this.populateMonths();
     this.bind();
+    $("spd").value = String(DEFAULT_WARP_D_PER_S);
+    this.setPlayIcon(app.state.playing);
     this.setDockMode(app.state.dockMode);
   }
 
