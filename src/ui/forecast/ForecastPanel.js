@@ -33,7 +33,9 @@ export class ForecastPanel {
   constructor(app) {
     this.app = app;
     this.catalog = app.state.catalog;
-    this.view = "week";
+    // Month is the default because it gives an overview of upcoming events; week view is for detail.
+    // The initial markup in index.html mirrors this value, so change both together.
+    this.view = "month";
     // A null anchor means the board follows the current sky day.
     this.anchor = null;
     // "vis" means: show only events that the observer can see.
@@ -74,6 +76,8 @@ export class ForecastPanel {
 
     $("fcPrev").onclick = () => this.shift(-1);
     $("fcNext").onclick = () => this.shift(1);
+    $("fcPrevYear").onclick = () => this.shiftYear(-1);
+    $("fcNextYear").onclick = () => this.shiftYear(1);
     $("fcToday").onclick = () => {
       this.queueMotion("fade");
       this.anchor = null;
@@ -289,6 +293,15 @@ export class ForecastPanel {
     this.update();
   }
 
+  shiftYear(dir) {
+    this.queueMotion(dir > 0 ? "next" : "prev");
+    const a = this.anchor ?? Math.floor(this.app.state.t);
+    // Every year in this calendar has 365 days, so a fixed offset lands on the same month and day.
+    // Repeated jumps therefore never drift, in either view.
+    this.anchor = a + 365 * dir;
+    this.update();
+  }
+
   goToDay(d) {
     this.queueMotion("fade");
     this.anchor = d;
@@ -305,13 +318,20 @@ export class ForecastPanel {
   }
 
   renderRangeLabel({ a, g0, g1 }) {
+    // The year control follows the anchor day, which is also the day that a year jump moves.
+    const anchorDate = getCalendarInfo(a);
+    $("fcYear").textContent = `Year ${anchorDate.year}`;
+
+    // The label omits the year to avoid repeating the year control, except when a week spans two
+    // years and a single readout would be ambiguous.
     if (this.view === "week") {
       const c0 = getCalendarInfo(g0);
       const c1 = getCalendarInfo(g1 - 1);
-      $("fcRange").textContent = `${c0.monthShort} ${c0.dayOrd} – ${c1.monthShort} ${c1.dayOrd}, Year ${c1.year}`;
+      const spansYears = c0.year !== c1.year;
+      const label = c => `${c.monthShort} ${c.dayOrd}${spansYears ? `, Y${c.year}` : ""}`;
+      $("fcRange").textContent = `${label(c0)} – ${label(c1)}`;
     } else {
-      const c = getCalendarInfo(a);
-      $("fcRange").textContent = `${c.month}, Year ${c.year}`;
+      $("fcRange").textContent = anchorDate.month;
     }
   }
 

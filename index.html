@@ -190,8 +190,8 @@
         </div>
         <div class="fc-nav">
           <div class="wii-seg-group" id="viewGroup">
-            <button class="wii-seg active" data-view="week">Week</button>
-            <button class="wii-seg" data-view="month">Month</button>
+            <button class="wii-seg" data-view="week">Week</button>
+            <button class="wii-seg active" data-view="month">Month</button>
           </div>
           <button id="fcPrev" class="wii-step-btn lg" title="Previous" aria-label="Previous">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"/></svg>
@@ -200,6 +200,16 @@
           <button id="fcNext" class="wii-step-btn lg" title="Next" aria-label="Next">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
+          <!-- Double chevrons set year steps apart from the single-step arrows beside the range label. -->
+          <div class="fc-year" role="group" aria-label="Year">
+            <button id="fcPrevYear" class="wii-step-btn lg" type="button" title="Previous year" aria-label="Previous year">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="12 18 6 12 12 6"/><polyline points="18 18 12 12 18 6"/></svg>
+            </button>
+            <div id="fcYear" class="fc-year-label"></div>
+            <button id="fcNextYear" class="wii-step-btn lg" type="button" title="Next year" aria-label="Next year">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="6 18 12 12 6 6"/><polyline points="12 18 18 12 12 6"/></svg>
+            </button>
+          </div>
           <button id="fcToday" class="wii-pill-btn sm" title="Follow the current sky date">Now</button>
         </div>
       </div>
@@ -247,7 +257,7 @@
 
         <div class="fc-main">
           <section class="fc-cm-strip">
-            <div id="cometListTitle" class="fc-cm-strip-title">Active this week</div>
+            <div id="cometListTitle" class="fc-cm-strip-title">Active this month</div>
             <div id="cometList" class="fc-cm-list"></div>
           </section>
           <div id="fcBoard" class="fc-board"></div>
@@ -388,7 +398,7 @@
     <div class="wii-speed-ctrl">
       <span class="dock-caption">WARP SPEED</span>
       <select id="spd" aria-label="Speed">
-        <option value="0.0008333333333333334" selected>1× Bedrock (20 min/day)</option>
+        <option value="0.0008333333333333334" selected>Game Speed</option>
         <option value="0.02">0.02 d/s</option>
         <option value="0.1">0.1 d/s</option>
         <option value="0.5">0.5 d/s</option>

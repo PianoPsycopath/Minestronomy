@@ -44,7 +44,9 @@ export function readSpan(span, catalog) {
 }
 
 function dayText(d, withYear) {
-  const c = getCalendarInfo(d);
+  // Span times are fractional so that sky tracking can aim at the exact moment. Calendar labels name
+  // whole days, so truncate here, at display time, and leave the span values precise.
+  const c = getCalendarInfo(Math.floor(d));
   return withYear ? `${c.monthShort} ${c.dayOrd}, Y${c.year}` : `${c.monthShort} ${c.dayOrd}`;
 }
 

@@ -18,8 +18,28 @@
 
 .fc-nav {
   display: flex;
+  /* The year control widens the row, so let it wrap on narrow windows instead of clipping. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
+}
+
+/* Grouping keeps the year buttons and readout together when the row wraps. */
+.fc-year {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A fixed minimum and equal-width digits stop the buttons shifting as the year changes. */
+.fc-year-label {
+  min-width: 72px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--wii-text);
 }
 
 .fc-range {
