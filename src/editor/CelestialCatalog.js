@@ -76,6 +76,28 @@ function seedEntries() {
   return seed;
 }
 
+const SAVE_VERSION = 1;
+const CUSTOM_KEY = /^custom_(planet|comet)_\d+$/;
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// Takes saved values only where their type matches the default. New fields pass through.
+function merge(base, saved) {
+  if (base === null || base === undefined) return saved;
+  if (Array.isArray(base)) {
+    return Array.isArray(saved) && saved.length === base.length ? base.map((item, i) => merge(item, saved[i])) : structuredClone(base);
+  }
+  if (isObject(base)) {
+    const out = structuredClone(base);
+    if (!isObject(saved)) return out;
+    for (const [key, value] of Object.entries(saved)) {
+      if (key === "__proto__") continue;
+      out[key] = Object.hasOwn(out, key) ? merge(out[key], value) : value;
+    }
+    return out;
+  }
+  return typeof saved === typeof base ? saved : base;
+}
+
 const cloneMap = (source) => new Map([...source].map(([key, entry]) => [key, structuredClone(entry)]));
 
 // The catalog owns clones. The Forecast keeps reading the static config.
@@ -134,6 +156,33 @@ export class CelestialCatalog {
 
   comets() {
     return this.byKind("comet");
+  }
+
+  // Only custom bodies and edited stock bodies are saved.
+  toJSON() {
+    const changed = [...this.entries].filter(([key]) => this.isModified(key));
+    return { version: SAVE_VERSION, entries: Object.fromEntries(changed) };
+  }
+
+  // Replaces the current catalog with defaults plus the saved entries. Bad entries are skipped.
+  applyJSON(data) {
+    if (data?.version !== SAVE_VERSION || !isObject(data.entries)) return false;
+    const entries = cloneMap(this.defaults);
+    for (const [key, saved] of Object.entries(data.entries)) {
+      if (!isObject(saved)) continue;
+      const custom = CUSTOM_KEY.exec(key);
+      const base = custom
+        ? (custom[1] === "planet" ? PLANET_TEMPLATE : this.defaults.get("comet"))
+        : this.defaults.get(key);
+      if (!base) continue;
+      const entry = merge(base, saved);
+      Object.assign(entry, { key, kind: base.kind });
+      if (base.role !== undefined) entry.role = base.role;
+      entries.set(key, entry);
+    }
+    this.entries = entries;
+    this.emit("reset-all", null);
+    return true;
   }
 
   // Each edit is [path, value]. One call emits one event, so one rebuild follows.

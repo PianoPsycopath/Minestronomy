@@ -16,12 +16,13 @@ import { ForecastPanel } from "./forecast/ForecastPanel.js";
 import { initSegThumbs } from "./segThumb.js";
 import { initSound } from "./sound.js";
 import { MusicController } from "./music.js";
+import { Persistence } from "./persist.js";
 
 const PANEL_REFRESH_FRAMES = 4;
 
 // Creates the UI modules and runs the frame loop. Each module gets this object as "app" to reach the others.
 export class UIController {
-  constructor(skyScene, particleLoader, solarScene) {
+  constructor(skyScene, particleLoader, solarScene, saved = null) {
     this.skyScene = skyScene;
     this.solarScene = solarScene;
     this.particleLoader = particleLoader;
@@ -46,6 +47,8 @@ export class UIController {
     initSegThumbs();
     initSound();
     this.music = new MusicController(this);
+    this.persist = new Persistence(this);
+    this.persist.start(saved);
   }
 
   renderFrame(s, observer, dt) {
@@ -96,6 +99,7 @@ export class UIController {
     const s = calc(this.state.t, observer.Z, this.state.catalog);
     const rendered = this.renderFrame(s, observer, dt);
     this.music.tick(s);
+    this.persist.watch();
 
     if (this.frameN++ % PANEL_REFRESH_FRAMES === 0) this.refreshPanels(s, observer, rendered);
   }

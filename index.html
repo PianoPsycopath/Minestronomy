@@ -275,7 +275,7 @@
           <h3>Observer Coordinates</h3>
           <label class="wii-field-row">
             <span>Player Z (Blocks)</span>
-            <input id="z" type="number" step="1000" value="0">
+            <input id="z" autocomplete="off" type="number" step="1000" value="0">
           </label>
           <div id="lat" class="wii-info-strip">Latitude 0.0° (north = −Z)</div>
         </div>
@@ -287,7 +287,7 @@
               <span>Sun / Moon Disc Diameter</span>
               <strong id="discVal">18.2°</strong>
             </div>
-            <input id="disc" type="range" min="0.5" max="30" step="0.1" value="18.2">
+            <input id="disc" autocomplete="off" type="range" min="0.5" max="30" step="0.1" value="18.2">
           </label>
 
           <label class="wii-slider-block">
@@ -295,7 +295,7 @@
               <span>Planet Disc Scale</span>
               <strong id="mdiscVal">0.9°</strong>
             </div>
-            <input id="mdisc" type="range" min="0.2" max="4" step="0.1" value="0.9">
+            <input id="mdisc" autocomplete="off" type="range" min="0.2" max="4" step="0.1" value="0.9">
           </label>
 
           <div class="wii-checks">
@@ -336,6 +336,10 @@
           </div>
           <div id="texStatusList" class="tex-status-list"></div>
           <input id="customTexInput" type="file" accept="image/png" hidden>
+        </div>
+        <div class="wii-card">
+          <h3>Saved Data</h3>
+          <button id="clearSaveBtn" class="wii-pill-btn sm" type="button">Clear saved data</button>
         </div>
       </div>
 
@@ -397,7 +401,7 @@
 
     <div class="wii-speed-ctrl">
       <span class="dock-caption">WARP SPEED</span>
-      <select id="spd" aria-label="Speed">
+      <select id="spd" autocomplete="off" aria-label="Speed">
         <option value="0.0008333333333333334" selected>Game Speed</option>
         <option value="0.02">0.02 d/s</option>
         <option value="0.1">0.1 d/s</option>
