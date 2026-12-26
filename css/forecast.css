@@ -18,14 +18,13 @@
 
 .fc-nav {
   display: flex;
-  /* The year control widens the row, so let it wrap on narrow windows instead of clipping. */
+  /* Wrapping avoids clipping the year control on narrow windows. */
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 10px;
 }
 
-/* Grouping keeps the year buttons and readout together when the row wraps. */
 .fc-year {
   display: flex;
   align-items: center;
@@ -490,7 +489,6 @@
   gap: 8px;
   padding: 10px 12px;
   overflow-y: auto;
-  scrollbar-width: thin;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.72);
   border: 2px solid #ffffff;
@@ -521,7 +519,6 @@
   color: var(--wii-muted);
 }
 
-/* The resets stop the pill-group look from the shared segment style. */
 .fc-rail .fc-rail-list {
   display: flex;
   flex-direction: column;
@@ -555,10 +552,6 @@
   padding-top: 8px;
   border-top: 1.5px solid rgba(0, 110, 200, 0.18);
   transition: opacity 0.15s;
-}
-
-.fc-body-group[hidden] {
-  display: none;
 }
 
 /* A group without an active event kind has no effect, so it looks idle. */
@@ -596,13 +589,8 @@
   text-align: left;
 }
 
-.fc-body-chip[hidden] {
-  display: none;
-}
-
 .fc-reset {
   flex: none;
-  margin-top: auto;
 }
 
 .find-item {
@@ -637,47 +625,35 @@
   display: none;
 }
 
-.fc-rail-block {
-  flex: none;
-  padding-top: 8px;
-  border-top: 1.5px solid rgba(0, 110, 200, 0.18);
-}
-
-.fc-rail-block > summary {
+.fc-hit {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  list-style: none;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(0, 110, 200, 0.28);
+  background: #ffffff;
+  color: var(--wii-text);
+  font: 800 12px "M PLUS Rounded 1c", sans-serif;
+  text-align: left;
   cursor: pointer;
-  font-size: 10.5px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
+}
+
+.fc-hit:hover {
+  background: #e3f4ff;
+}
+
+.fc-hit small {
+  margin-left: auto;
   color: var(--wii-muted);
 }
 
-.fc-rail-block > summary::-webkit-details-marker {
-  display: none;
+.fc-body-chip.focus {
+  outline: 3px solid #7a5cff;
+  outline-offset: -1px;
 }
 
-.fc-rail-block > summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-right: 2.5px solid currentColor;
-  border-bottom: 2.5px solid currentColor;
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.fc-rail-block[open] > summary::after {
-  transform: rotate(-135deg) translateY(-2px);
-}
-
-.fc-rail-block > :not(summary) {
-  margin-top: 8px;
-}
-
-.fc-body-groups .fc-body-group:first-child {
+.fc-body-groups .fc-body-group {
   padding-top: 0;
   border-top: 0;
 }
@@ -910,4 +886,186 @@
 .fc-cm-strip .fc-cm-item {
   flex: 0 0 auto;
   max-width: 300px;
+}
+
+.fc-next-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fc-rail-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  color: var(--wii-text);
+}
+
+.fc-rail .fc-next-kinds .wii-seg {
+  min-height: 30px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+
+.fc-rail .fc-next-list {
+  gap: 4px;
+}
+
+.fc-rail .fc-next-chip {
+  padding: 4px 10px;
+}
+
+.fc-next-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fc-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.fc-next-more:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fc-filter {
+  --hue: #0a86d8;
+  flex: none;
+  padding: 7px 8px 8px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--hue) 40%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hue) 22%, white), color-mix(in srgb, var(--hue) 6%, white) 34px);
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.fc-filter.planets {
+  --hue: #d97a00;
+}
+
+.fc-filter.comets {
+  --hue: #7650d6;
+}
+
+.fc-rail [hidden] {
+  display: none !important;
+}
+
+.fc-filter-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fc-disclose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--wii-text);
+  font: 900 12px "M PLUS Rounded 1c", sans-serif;
+  cursor: pointer;
+}
+
+.fc-disclose::after {
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+}
+
+.fc-disclose[aria-expanded="true"]::after {
+  content: "−";
+}
+
+.fc-disclose small {
+  margin-left: auto;
+  color: var(--wii-muted);
+}
+
+.fc-disclose.main {
+  flex: none;
+  justify-content: space-between;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  background: var(--aero-btn);
+  box-shadow: 0 2px 6px rgba(0, 65, 130, 0.18);
+}
+
+.fc-disclose:not(.main)::after {
+  min-width: 12px;
+}
+
+.fc-disclose[aria-expanded="true"]:not(.main) {
+  margin-bottom: 4px;
+}
+
+.fc-chip-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fc-chip-pager .fc-body-link:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fc-rail .fc-next-kinds .wii-seg.loading {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(90deg, #35a8f0 var(--p), #e6f3ff var(--p));
+  color: var(--wii-text);
+  text-shadow: none;
+}
+
+.fc-rail .fc-filter .fc-rail-list,
+.fc-filter .fc-body-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+
+.fc-filter .fc-body-head {
+  margin-bottom: 2px;
+}
+
+.fc-filter .fc-body-link {
+  color: var(--wii-text);
+}
+
+.fc-rail .fc-filter .wii-seg {
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 7px;
+  justify-content: flex-start;
+  font-size: 11px;
+}
+
+.fc-rail .fc-filter .wii-seg.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hue) 65%, white), var(--hue) 50%, color-mix(in srgb, var(--hue) 85%, black));
+  color: #ffffff;
+}
+
+.fc-rail .fc-filter .vis-toggle {
+  grid-column: 1 / -1;
+  margin: 0;
+  justify-content: center;
+}
+
+.fc-rail .fc-filter .vis-toggle.active {
+  --hue: #128f56;
 }

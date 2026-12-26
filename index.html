@@ -218,9 +218,41 @@
         <aside class="fc-rail" aria-label="Forecast filters">
           <input id="bodySearch" class="fc-search" type="search" placeholder="Find planet or comet…" aria-label="Find planet or comet" autocomplete="off">
           <p id="bodySearchEmpty" class="fc-rail-empty" hidden>No matching body.</p>
+          <div id="bodyHits" class="fc-hits"></div>
 
-          <details class="fc-rail-block" open>
-            <summary>Next events</summary>
+          <button id="filterToggle" class="fc-disclose main" type="button" aria-expanded="false" aria-controls="filterMenu">Filters</button>
+          <div id="filterMenu" class="fc-filter-menu" hidden>
+            <section class="fc-filter events">
+              <button class="fc-disclose" type="button" data-section="events" aria-expanded="false" aria-controls="section-events">Event types<small id="count-events"></small></button>
+              <div id="section-events" hidden>
+                <div class="wii-seg-group fc-rail-list" id="catGroup">
+              <button class="wii-seg active" data-cat="lun"><span class="sw-dot" style="background:#d6453d"></span>Lunar Eclipses</button>
+              <button class="wii-seg active" data-cat="sol"><span class="sw-dot" style="background:#e69a00"></span>Solar Eclipses</button>
+              <button class="wii-seg active" data-cat="mm"><span class="sw-dot" style="background:#7a5cff"></span>Moon–Planet</button>
+              <button class="wii-seg active" data-cat="pp"><span class="sw-dot" style="background:#00a8a8"></span>Planet–Planet</button>
+              <button class="wii-seg active" data-cat="opp"><span class="sw-dot" style="background:#2e9d62"></span>Opp. / Elong.</button>
+              <button class="wii-seg active" data-cat="com"><span class="sw-dot" style="background:#3a8dde"></span>Comets</button>
+              <button class="wii-seg active vis-toggle" data-cat="vis" title="Hide moon/planet events that can't be seen (daytime or below the horizon)">Visible only</button>
+            </div>
+              </div>
+            </section>
+            <section class="fc-filter planets">
+              <button class="fc-disclose" type="button" data-section="planets" aria-expanded="false" aria-controls="section-planets">Planets<small id="count-planets"></small></button>
+              <div id="section-planets" hidden>
+                <div id="planetBodies"></div>
+              </div>
+            </section>
+            <section class="fc-filter comets">
+              <button class="fc-disclose" type="button" data-section="comets" aria-expanded="false" aria-controls="section-comets">Comets<small id="count-comets"></small></button>
+              <div id="section-comets" hidden>
+                <div id="cometBodies"></div>
+              </div>
+            </section>
+            <button id="fcReset" class="wii-pill-btn sm fc-reset" type="button">Reset filters</button>
+          </div>
+
+          <div id="nextBlock" class="fc-next-block">
+            <h3 class="fc-rail-title">Next events</h3>
             <div class="wii-seg-group fc-next-kinds" id="nextKindGroup">
               <button class="wii-seg" data-next="sol" title="Solar eclipses">Solar</button>
               <button class="wii-seg active" data-next="lun" title="Lunar eclipses">Lunar</button>
@@ -230,29 +262,7 @@
               <button class="wii-seg" data-next="com" title="Comets">Comets</button>
             </div>
             <div id="nextList" class="fc-next-list"></div>
-          </details>
-
-          <details class="fc-rail-block" open>
-            <summary>Events</summary>
-            <div class="wii-seg-group fc-rail-list" id="catGroup">
-              <button class="wii-seg active" data-cat="lun"><span class="sw-dot" style="background:#d6453d"></span>Lunar Eclipses</button>
-              <button class="wii-seg active" data-cat="sol"><span class="sw-dot" style="background:#e69a00"></span>Solar Eclipses</button>
-              <button class="wii-seg active" data-cat="mm"><span class="sw-dot" style="background:#7a5cff"></span>Moon–Planet</button>
-              <button class="wii-seg active" data-cat="pp"><span class="sw-dot" style="background:#00a8a8"></span>Planet–Planet</button>
-              <button class="wii-seg active" data-cat="opp"><span class="sw-dot" style="background:#2e9d62"></span>Oppositions &amp; Elongations</button>
-              <button class="wii-seg active" data-cat="com"><span class="sw-dot" style="background:#3a8dde"></span>Comets</button>
-              <button class="wii-seg active vis-toggle" data-cat="vis" title="Hide moon/planet events that can't be seen (daytime or below the horizon)">Visible only</button>
-            </div>
-          </details>
-
-          <details class="fc-rail-block" open>
-            <summary>Bodies</summary>
-            <div id="bodyGroups" class="fc-body-groups"></div>
-          </details>
-
-          
-
-          <button id="fcReset" class="wii-pill-btn sm fc-reset" type="button">Reset filters</button>
+          </div>
         </aside>
 
         <div class="fc-main">

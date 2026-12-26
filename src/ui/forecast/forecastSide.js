@@ -5,7 +5,6 @@ import { getCalendarInfo } from "../../core/calendar.js";
 import { buildEventDetail } from "./forecastEventViews.js";
 import { popIn } from "./forecastMotion.js";
 
-// The day shown in the side panel: the hovered day, else the pinned day, else today.
 function dayToShow(panel, c) {
   if (panel.hover !== null) return panel.hover;
   if (panel.pinned !== null && panel.pinned >= c.g0 && panel.pinned < c.g1) return panel.pinned;

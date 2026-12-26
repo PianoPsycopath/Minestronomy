@@ -11,11 +11,10 @@ import { readSpan, paintCometMarkers, renderCometList, renderCometDay } from "./
 import { BoardMotion } from "./forecastMotion.js";
 
 const RESCAN_DELAY_MS = 150;
+const CHIPS_PER_PAGE = 8;
 
-// Event kinds that depend on each body group. A group with no active kind looks idle.
 const GROUP_KINDS = { planets: ["mm", "pp", "opp"], comets: ["com"] };
 
-// Event kinds that a "Find Object" target opens in the forecast.
 const FOCUS_KINDS = { sun: ["sol"], moon: ["lun", "mm"], planet: ["mm", "pp", "opp"], comet: ["com"] };
 
 function groupByDay(events) {
@@ -28,30 +27,31 @@ function groupByDay(events) {
   return byDay;
 }
 
-// The forecast tab: a week or month board, a side panel, and the "Next" row.
 export class ForecastPanel {
   constructor(app) {
     this.app = app;
     this.catalog = app.state.catalog;
-    // Month is the default because it gives an overview of upcoming events; week view is for detail.
-    // The initial markup in index.html mirrors this value, so change both together.
+    // Month gives an overview first. index.html mirrors this default.
     this.view = "month";
     // A null anchor means the board follows the current sky day.
     this.anchor = null;
-    // "vis" means: show only events that the observer can see.
     this.cats = new Set([...Object.keys(EVENT_KINDS), "vis"]);
-    // The body filter works inside the category filter. "vis" applies on top of both.
     this.bodies = allBodies(this.catalog);
     this.knownKeys = { planets: new Set(), comets: new Set() };
     this.bodyChips = [];
     this.bodyGroups = [];
+    this.focused = null;
+    this.filtersOpen = false;
+    this.openSection = null;
+    this.chipPage = { planets: 0, comets: 0 };
+    this.scan = null;
     this.cache = null;
     this.comets = [];
     this.ctx = null;
     this.hover = null;
     this.pinned = null;
     this.nextKind = "lun";
-    this.nextCount = 5;
+    this.nextPage = 0;
     this.nextCache = null;
     this.timer = null;
     this.motion = new BoardMotion($("fcBoard"));
@@ -59,6 +59,7 @@ export class ForecastPanel {
     this.rangeKey = null;
     this.sideDay = null;
     this.bind();
+    this.bindDisclosures();
     this.buildBodyBar();
     this.catalog.subscribe(() => this.onCatalogChange());
   }
@@ -110,24 +111,62 @@ export class ForecastPanel {
 
     const search = $("bodySearch");
     if (search) {
-      search.oninput = () => this.filterBodyChips(search.value);
+      search.oninput = () => this.renderHits(search.value);
       search.onkeydown = e => {
         if (e.key === "Escape") {
           search.value = "";
-          this.filterBodyChips("");
+          this.renderHits("");
           return;
         }
         if (e.key !== "Enter") return;
-        const hits = this.bodyChips.filter(c => !c.chip.hidden);
-        if (hits.length !== 1) return;
-        const { group, key } = hits[0];
-        this.focusBody(group === "planets" ? { type: "planet", planet: key } : { type: "comet", comet: key });
-        search.value = "";
-        this.filterBodyChips("");
+        const hits = this.searchHits(search.value);
+        if (hits.length === 1) this.jumpToBody(hits[0]);
       };
     }
 
     $("fcReset").onclick = () => this.resetFilters();
+  }
+
+  bindDisclosures() {
+    $("filterToggle").onclick = () => {
+      this.filtersOpen = !this.filtersOpen;
+      this.syncDisclosures();
+    };
+    for (const button of $("filterMenu").querySelectorAll("[data-section]")) {
+      button.onclick = () => {
+        const name = button.dataset.section;
+        this.openSection = this.openSection === name ? null : name;
+        this.syncDisclosures();
+      };
+    }
+  }
+
+  // The filter menu replaces the event list, and one section opens at a time, so the rail never needs to scroll.
+  syncDisclosures() {
+    const searching = Boolean($("bodySearch").value.trim());
+    $("filterToggle").hidden = searching;
+    $("filterToggle").setAttribute("aria-expanded", this.filtersOpen);
+    $("filterMenu").hidden = searching || !this.filtersOpen;
+    $("nextBlock").hidden = searching || this.filtersOpen;
+    for (const button of $("filterMenu").querySelectorAll("[data-section]")) {
+      const open = button.dataset.section === this.openSection;
+      button.setAttribute("aria-expanded", open);
+      $(`section-${button.dataset.section}`).hidden = !open;
+    }
+  }
+
+  showChipPage(group, page) {
+    const chips = this.bodyChips.filter(c => c.group === group);
+    const pages = Math.max(1, Math.ceil(chips.length / CHIPS_PER_PAGE));
+    const current = Math.min(Math.max(page, 0), pages - 1);
+    this.chipPage[group] = current;
+    chips.forEach((c, i) => (c.chip.hidden = Math.floor(i / CHIPS_PER_PAGE) !== current));
+    const { pager } = this.bodyGroups.find(g => g.id === group);
+    pager.hidden = pages === 1;
+    const [prev, label, next] = pager.children;
+    prev.disabled = current === 0;
+    next.disabled = current === pages - 1;
+    label.textContent = `${current + 1} / ${pages}`;
   }
 
   bodyGroupItems() {
@@ -137,10 +176,7 @@ export class ForecastPanel {
     ];
   }
 
-  // A key that is new to the catalog starts selected. A key that left the catalog leaves the selection.
   buildBodyBar() {
-    const host = $("bodyGroups");
-    if (!host) return;
     const groups = this.bodyGroupItems();
     for (const g of groups) {
       const keys = new Set(g.items.map(i => i.key));
@@ -150,16 +186,13 @@ export class ForecastPanel {
       this.knownKeys[g.id] = keys;
     }
 
-    host.replaceChildren();
     this.bodyChips = [];
     this.bodyGroups = [];
     for (const g of groups) {
+      const host = $(g.id === "planets" ? "planetBodies" : "cometBodies");
       const box = el("div", "fc-body-group");
       const head = el("div", "fc-body-head");
-      const label = el("span", "fc-body-label");
-      label.textContent = g.label;
       head.append(
-        label,
         this.buildGroupLink("All", () => this.setGroup(g.id, g.items.map(i => i.key))),
         this.buildGroupLink("None", () => this.setGroup(g.id, []))
       );
@@ -173,13 +206,18 @@ export class ForecastPanel {
         chip.append(dot, document.createTextNode(item.label));
         chip.onclick = () => this.toggleBody(g.id, item.key);
         box.appendChild(chip);
-        this.bodyChips.push({ group: g.id, key: item.key, text: item.label.toLowerCase(), chip });
+        this.bodyChips.push({ group: g.id, key: item.key, label: item.label, color: item.color, chip });
       }
-      host.appendChild(box);
-      this.bodyGroups.push({ id: g.id, box });
+      const pager = el("div", "fc-chip-pager");
+      const step = dir => () => this.showChipPage(g.id, this.chipPage[g.id] + dir);
+      const count = el("span");
+      pager.append(this.buildGroupLink("Previous", step(-1)), count, this.buildGroupLink("Next", step(1)));
+      host.replaceChildren(box, pager);
+      this.bodyGroups.push({ id: g.id, box, pager });
+      this.showChipPage(g.id, this.chipPage[g.id]);
     }
     const search = $("bodySearch");
-    if (search?.value) this.filterBodyChips(search.value);
+    if (search) this.renderHits(search.value);
     this.syncBodyBar();
   }
 
@@ -192,27 +230,37 @@ export class ForecastPanel {
   }
 
   toggleBody(group, key) {
+    this.focused = null;
     const set = this.bodies[group];
     if (set.has(key)) set.delete(key);
     else set.add(key);
     this.syncBodyBar();
-    // Several quick toggles cause only one scan.
     this.schedule();
   }
 
   setGroup(group, keys) {
+    this.focused = null;
     this.bodies[group] = new Set(keys);
     this.syncBodyBar();
     this.schedule();
   }
 
   syncBodyBar() {
-    for (const c of this.bodyChips) c.chip.classList.toggle("active", this.bodies[c.group].has(c.key));
+    for (const c of this.bodyChips) {
+      c.chip.classList.toggle("active", this.bodies[c.group].has(c.key));
+      c.chip.classList.toggle("focus", c.group === this.focused?.group && c.key === this.focused.key);
+    }
     for (const g of this.bodyGroups) g.box.classList.toggle("idle", !GROUP_KINDS[g.id].some(k => this.cats.has(k)));
+    const kinds = Object.keys(EVENT_KINDS);
+    $("count-events").textContent = `${kinds.filter(k => this.cats.has(k)).length} of ${kinds.length}`;
+    for (const { id } of this.bodyGroups) {
+      const chips = this.bodyChips.filter(c => c.group === id);
+      $(`count-${id}`).textContent = `${chips.filter(c => this.bodies[id].has(c.key)).length} of ${chips.length}`;
+    }
   }
 
-  // A focus from the search or the Find Object panel narrows every filter. This restores them in one step.
   resetFilters() {
+    this.focused = null;
     this.cats = new Set([...Object.keys(EVENT_KINDS), "vis"]);
     this.bodies = allBodies(this.catalog);
     this.syncCatButtons();
@@ -224,21 +272,42 @@ export class ForecastPanel {
     $("catGroup").querySelectorAll(".wii-seg").forEach(b => b.classList.toggle("active", this.cats.has(b.dataset.cat)));
   }
 
-  filterBodyChips(query) {
+  searchHits(query) {
     const q = query.trim().toLowerCase();
-    for (const c of this.bodyChips) c.chip.hidden = !!q && !c.text.includes(q);
-    for (const g of this.bodyGroups) g.box.hidden = !this.bodyChips.some(c => c.group === g.id && !c.chip.hidden);
+    return q ? this.bodyChips.filter(c => c.label.toLowerCase().includes(q)) : [];
+  }
+
+  renderHits(query) {
+    const hits = this.searchHits(query);
+    $("bodyHits").replaceChildren(...hits.map(hit => {
+      const row = el("button", "fc-hit");
+      row.type = "button";
+      const dot = el("span", "sw-dot");
+      dot.style.background = hit.color;
+      const kind = el("small");
+      kind.textContent = hit.group === "planets" ? "Planet" : "Comet";
+      row.append(dot, document.createTextNode(hit.label), kind);
+      row.onclick = () => this.jumpToBody(hit);
+      return row;
+    }));
     const empty = $("bodySearchEmpty");
-    if (empty) empty.hidden = !q || this.bodyChips.some(c => !c.chip.hidden);
+    empty.hidden = !query.trim() || hits.length > 0;
+    this.syncDisclosures();
+  }
+
+  jumpToBody({ group, key }) {
+    this.focusBody(group === "planets" ? { type: "planet", planet: key } : { type: "comet", comet: key });
+    $("bodySearch").value = "";
+    this.renderHits("");
+    this.bodyChips.find(c => c.group === group && c.key === key)?.chip.focus();
   }
 
   setNextKind(kind) {
     $("nextKindGroup").querySelectorAll(".wii-seg").forEach(b => b.classList.toggle("active", b.dataset.next === kind));
     this.nextKind = kind;
-    this.nextCount = 5;
+    this.nextPage = 0;
   }
 
-  // Narrows the board to one body. The "Find Object" panel and the search box both use this.
   focusBody(target) {
     const kinds = FOCUS_KINDS[target.type];
     if (!kinds) return;
@@ -248,9 +317,20 @@ export class ForecastPanel {
     if (target.type === "planet") this.bodies.planets = new Set([target.planet]);
     if (target.type === "comet") this.bodies.comets = new Set([target.comet]);
     this.pinned = null;
+    this.focused = null;
+    if (target.type === "planet") this.focused = { group: "planets", key: target.planet };
+    if (target.type === "comet") this.focused = { group: "comets", key: target.comet };
 
+    this.filtersOpen = true;
+    this.openSection = this.focused?.group ?? "events";
+    this.syncDisclosures();
     this.syncCatButtons();
     this.syncBodyBar();
+    if (this.focused) {
+      const { group, key } = this.focused;
+      const index = this.bodyChips.filter(c => c.group === group).findIndex(c => c.key === key);
+      this.showChipPage(group, Math.floor(index / CHIPS_PER_PAGE));
+    }
     this.setNextKind(kinds[0]);
     this.update();
   }
@@ -271,7 +351,6 @@ export class ForecastPanel {
     renderCometDay(this);
   }
 
-  // Waits a short time, so fast input changes cause only one scan.
   schedule() {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.update(), RESCAN_DELAY_MS);
@@ -296,8 +375,7 @@ export class ForecastPanel {
   shiftYear(dir) {
     this.queueMotion(dir > 0 ? "next" : "prev");
     const a = this.anchor ?? Math.floor(this.app.state.t);
-    // Every year in this calendar has 365 days, so a fixed offset lands on the same month and day.
-    // Repeated jumps therefore never drift, in either view.
+    // Every calendar year has 365 days, so a fixed offset never drifts.
     this.anchor = a + 365 * dir;
     this.update();
   }
@@ -318,12 +396,10 @@ export class ForecastPanel {
   }
 
   renderRangeLabel({ a, g0, g1 }) {
-    // The year control follows the anchor day, which is also the day that a year jump moves.
     const anchorDate = getCalendarInfo(a);
     $("fcYear").textContent = `Year ${anchorDate.year}`;
 
-    // The label omits the year to avoid repeating the year control, except when a week spans two
-    // years and a single readout would be ambiguous.
+    // The year control already shows the year; a week spanning two years would be ambiguous without it.
     if (this.view === "week") {
       const c0 = getCalendarInfo(g0);
       const c1 = getCalendarInfo(g1 - 1);
