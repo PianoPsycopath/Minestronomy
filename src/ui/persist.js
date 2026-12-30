@@ -6,7 +6,7 @@ const FAST_MS = 400;   // user edits and scrubbing
 const SLOW_MS = 5000;  // running clock and moving camera
 const DOCK_MODES = ["date", "day", "ticks"];
 const TABS = ["sky", "solar", "forecast", "settings"];
-const INPUTS = ["spd", "z", "disc", "mdisc"];
+const INPUTS = ["spd", "z"];
 
 export function loadSave() {
   try {

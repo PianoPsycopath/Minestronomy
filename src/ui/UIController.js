@@ -5,6 +5,7 @@ import { readObserver } from "./observer.js";
 import { TabController } from "./TabController.js";
 import { TimeControls } from "./TimeControls.js";
 import { SettingsControls } from "./SettingsControls.js";
+import { SkyHud } from "./SkyHud.js";
 import { ExportPanel } from "./ExportPanel.js";
 import { SkyCamera } from "./SkyCamera.js";
 import { PickCard } from "./PickCard.js";
@@ -35,6 +36,7 @@ export class UIController {
     this.tabs = new TabController(this);
     this.time = new TimeControls(this);
     this.settings = new SettingsControls(this);
+    this.skyHud = new SkyHud(this);
     this.camera = new SkyCamera(this);
     this.forecast = new ForecastPanel(this);
     this.find = new FindPanel(this);
@@ -75,6 +77,7 @@ export class UIController {
 
   refreshPanels(s, observer, rendered) {
     this.time.updateReadouts();
+    this.skyHud.update(s);
     if (!rendered) {
       this.solarHud.update();
       return;

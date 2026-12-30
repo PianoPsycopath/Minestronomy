@@ -12,15 +12,6 @@ function flash(btn, text, ms = 1200) {
 export class SettingsControls {
   constructor(app) {
     this.app = app;
-    $("z").oninput = () => app.forecast.schedule();
-    $("disc").oninput = e => {
-      $("discVal").textContent = (+e.target.value).toFixed(1) + "°";
-      app.forecast.schedule();
-    };
-    $("mdisc").oninput = e => {
-      $("mdiscVal").textContent = (+e.target.value).toFixed(1) + "°";
-      app.forecast.schedule();
-    };
     $("resetFov").onclick = () => app.tracker.clearLock();
     $("copyFaceBtn").onclick = () => this.copyFacingCommand();
   }

@@ -1,0 +1,111 @@
+.wii-sky-hud {
+  position: fixed;
+  top: 86px;
+  right: 16px;
+  z-index: 19;
+  width: 144px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border-radius: 72px 72px 28px 28px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(214,240,255,0.72) 50%, rgba(186,228,255,0.78));
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 8px 24px rgba(0,25,65,0.45), 0 0 0 1px var(--wii-outline), inset 0 2px 3px #ffffff;
+}
+
+.wii-sky-hud[hidden] { display: none !important; }
+
+#latGlobe {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+#latShort { font-size: 15px; font-weight: 900; }
+
+.sky-z {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: inset 0 1px 4px rgba(0,70,140,0.25);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--wii-muted);
+}
+
+.sky-z input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: right;
+  font: 800 13px "M PLUS Rounded 1c", sans-serif;
+  color: var(--wii-text);
+}
+
+.sky-orbs { display: flex; gap: 6px; }
+
+.sky-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--aero-btn);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0,60,120,0.25), inset 0 1px 1px #ffffff;
+  color: var(--wii-cyan);
+  cursor: pointer;
+}
+
+.sky-orb input { position: absolute; opacity: 0; pointer-events: none; }
+.sky-orb svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.sky-orb:hover { filter: brightness(1.05); }
+.sky-orb:has(input:checked) { background: var(--aero-aqua); color: #ffffff; box-shadow: 0 0 12px rgba(0,165,255,0.7); }
+.sky-orb:has(input:focus-visible), #latGlobe:focus-visible { outline: 2px solid #005fb8; outline-offset: 2px; }
+
+.sky-lat { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sky-row { display: flex; align-items: center; justify-content: space-between; gap: 3px; width: 124px; }
+.sky-lat #latShort { flex: 1; text-align: center; }
+
+.sky-step {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff;
+  background: var(--aero-aqua);
+  color: #ffffff;
+  font: 900 14px/1 "M PLUS Rounded 1c", sans-serif;
+  box-shadow: 0 1px 4px rgba(0,60,120,0.35), inset 0 1px 1px #ffffff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.sky-step:active { transform: scale(0.9); }
+.sky-zone:hover .sky-step,
+.sky-zone:has(:focus-visible) .sky-step { opacity: 1; }
+
+/* Touch screens have no hover, so the buttons stay visible. */
+@media (hover: none) { .sky-step { opacity: 1; } }
+
+/* The buttons replace the browser's own arrows. */
+.sky-z input { appearance: textfield; -moz-appearance: textfield; }
+.sky-z input::-webkit-inner-spin-button,
+.sky-z input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.sky-step { touch-action: none; user-select: none; -webkit-touch-callout: none; }

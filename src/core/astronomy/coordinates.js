@@ -35,6 +35,11 @@ export function zToLatitude(Z) {
   return clamp(-Z / EARTH_RADIUS_BLOCKS, -1, 1) * 90;
 }
 
+// Inverse of zToLatitude within -90..90.
+export function latitudeToZ(phi) {
+  return (-phi / 90) * EARTH_RADIUS_BLOCKS;
+}
+
 // Minecraft axes: +X is east, -Z is north, +Y is up.
 // Altitude and azimuth are in degrees. Azimuth starts at north and turns toward east.
 // R is large, so the 1.62 block difference between feet and eyes is negligible.
