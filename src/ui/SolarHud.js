@@ -4,7 +4,7 @@ import { readObserver } from "./observer.js";
 import { SolarInspector } from "../editor/SolarInspector.js";
 import { MiniSkyPreview } from "../editor/MiniSkyPreview.js";
 import { MolangPreview } from "../editor/MolangPreview.js";
-import { CATALOG_TABS, DEFAULT_CATALOG_TAB, tabOf } from "../editor/CelestialCatalog.js";
+import { CATALOG_TABS, DEFAULT_CATALOG_TAB, tabOf, PRESETS } from "../editor/CelestialCatalog.js";
 
 // Planets tab: sorted by semi-major axis. Earth has no orbital elements, so it counts as 1 AU.
 const semiMajor = ({ entry }) => (entry.kind === "earth" ? 1 : entry.el?.[4] ?? 0);
@@ -57,6 +57,7 @@ export class SolarHud {
     );
 
     this.buildTabs();
+    this.buildCatalogControls();
     this.syncTabBar();
     this.buildRows();
     this.bindLeftPanel();
@@ -114,6 +115,50 @@ export class SolarHud {
         this.renderPreviewNow();
       };
     });
+  }
+
+  // One button that opens the list of systems. Created here so index.html needs no changes.
+  buildCatalogControls() {
+    const wrap = el("div", "solar-preset");
+    const toggle = el("button", "solar-preset-btn");
+    toggle.type = "button";
+    const menu = el("div", "solar-preset-menu");
+    menu.hidden = true;
+    const setOpen = open => {
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+    toggle.onclick = () => setOpen(menu.hidden);
+    wrap.onkeydown = e => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    for (const [id, preset] of Object.entries(PRESETS)) {
+      const option = el("button", "solar-preset-option");
+      option.type = "button";
+      option.dataset.preset = id;
+      option.textContent = preset.label;
+      option.onclick = () => {
+        setOpen(false);
+        if (id === this.catalog.activePreset) return;
+        if (this.catalog.isDirty() && !window.confirm(`Switch to ${preset.label}? Custom bodies and edits are deleted.`)) return;
+        this.catalog.applyPreset(id);
+      };
+      menu.appendChild(option);
+    }
+    wrap.append(toggle, menu);
+    $("solarAddRow").after(wrap);
+    this.presetToggle = toggle;
+    this.presetMenu = menu;
+    setOpen(false);
+    this.syncPresetMenu();
+  }
+
+  syncPresetMenu() {
+    const active = this.catalog.activePreset;
+    this.presetToggle.textContent = `System: ${PRESETS[active].label}`;
+    for (const option of this.presetMenu.children) {
+      option.classList.toggle("active", option.dataset.preset === active);
+    }
   }
 
   buildTabs() {
@@ -268,10 +313,11 @@ export class SolarHud {
   }
 
   onCatalogChange({ type, key }) {
+    this.syncPresetMenu();
     this.buildRows();
     if (type === "add") {
       this.focus(key);
-    } else if (this.selectedKey && !this.catalog.has(this.selectedKey)) {
+    } else if (type === "reset-all" || (this.selectedKey && !this.catalog.has(this.selectedKey))) {
       this.select(null);
     } else {
       this.syncRightHeader();
@@ -361,7 +407,7 @@ export class SolarHud {
 
     const lines = [
       `Sun distance: ${info.sunAu.toFixed(3)} AU`,
-      `Earth distance: ${info.earthAu.toFixed(3)} AU`
+      `${this.catalog.get("earth").label} distance: ${info.earthAu.toFixed(3)} AU`
     ].map(text => {
       const div = document.createElement("div");
       div.textContent = text;

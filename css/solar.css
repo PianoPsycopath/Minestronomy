@@ -630,3 +630,22 @@ select.solar-field-input {
 @keyframes molang-flash {
   from { background-color: rgba(255, 210, 80, 0.75); }
 }
+
+.solar-preset { margin-top: 8px; }
+.solar-preset-btn, .solar-preset-option {
+  width: 100%; min-height: 36px; font: inherit; cursor: pointer;
+  color: #16465f; border: 1px solid #8cc8e6; border-radius: 999px;
+  background: linear-gradient(#fff 0%, #eaf8ff 48%, #cdeafa 52%, #e6f7ff 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(20, 90, 130, 0.25);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.solar-preset-btn:hover, .solar-preset-option:hover { transform: scale(1.02); box-shadow: 0 0 0 3px rgba(90, 200, 250, 0.45); }
+.solar-preset-btn:active, .solar-preset-option:active { transform: scale(0.97); }
+.solar-preset-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; animation: solar-pop 160ms ease-out; }
+.solar-preset-menu[hidden] { display: none; }
+.solar-preset-option.active { color: #fff; border-color: #2a8fc4; background: linear-gradient(#8fdcff, #35ace6 50%, #1f97d4 52%, #55c3f2); }
+@keyframes solar-pop { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) {
+  .solar-preset-menu { animation: none; }
+  .solar-preset-btn, .solar-preset-option { transition: none; }
+}

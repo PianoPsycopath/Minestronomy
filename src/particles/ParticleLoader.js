@@ -31,7 +31,10 @@ export class ParticleLoader {
       ...bodies.map(b => this.loadBodyParticle(b)),
       ...faces.map(f => this.loadStarboxFaceParticle(f)),
       ...hiresTextures.map(t => this.loadTextureImage(t)),
-      this.loadTextureImage(COMET_BASE.tailTexture)
+      this.loadTextureImage(COMET_BASE.tailTexture),
+      // Loaded directly, so systems with no particle files still have the default sprite.
+      this.loadTextureImage("textures/environment/planet"),
+      this.loadTextureImage("textures/environment/planet_mer")
     ]);
     return {
       configs: this.configs,

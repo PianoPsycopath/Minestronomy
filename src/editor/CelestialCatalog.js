@@ -1,5 +1,9 @@
-import { PLN, COMETS, VIS } from "../config/index.js";
+import { COMETS, VIS } from "../config/index.js";
 import { cap } from "../core/math.js";
+import { planetFields, cometFields } from "./randomBodies.js";
+import { PRESETS, DEFAULT_PRESET } from "./presets.js";
+
+export { PRESETS, DEFAULT_PRESET };
 
 const FALLBACK_VIS = [-9, -3];
 
@@ -31,7 +35,7 @@ export function tabOf(entry) {
 export const CATALOG_GROUPS = CATALOG_TABS;
 export const groupOf = tabOf;
 
-// This template places a custom planet between Mars and Jupiter.
+// Base fields for custom planets. Templates override the orbit and look.
 const PLANET_TEMPLATE = Object.freeze({
   kind: "planet",
   role: "planet",
@@ -46,35 +50,39 @@ const PLANET_TEMPLATE = Object.freeze({
   vis: [-8, -2]
 });
 
-function seedEntries() {
+function seedEntries(id) {
+  const preset = PRESETS[id];
   const seed = new Map();
-  seed.set("sun", { key: "sun", label: "Sun", kind: "sun", role: "primary", color: "#ffd84a", size: 2.4 });
+  seed.set("sun", { key: "sun", label: preset.sun, kind: "sun", role: "primary", color: "#ffd84a", size: 2.4 });
   // color and size stay because the solar scene reads them, but the inspector no longer shows them for Earth.
   seed.set("earth", {
-    key: "earth", label: "Earth", kind: "earth", role: "observer", parentKey: null,
+    key: "earth", label: preset.home, kind: "earth", role: "observer", parentKey: null,
     color: "#4aa3ff", size: 1, ...EARTH_DEFAULTS
   });
   seed.set("moon", {
-    key: "moon", label: "Moon", kind: "moon", role: "moon", parentKey: "earth",
+    key: "moon", label: preset.moon, kind: "moon", role: "moon", parentKey: "earth",
     color: "#d8d4c8", size: 0.45, distanceScale: 1
   });
 
-  for (const [key, planet] of Object.entries(PLN)) {
+  for (const [key, planet] of Object.entries(preset.planets)) {
     seed.set(key, {
       ...structuredClone(planet),
       key,
-      label: cap(key),
+      label: planet.label ?? cap(key),
       kind: "planet",
       role: "planet",
       parentKey: null,
-      vis: [...(VIS[key] ?? FALLBACK_VIS)]
+      vis: [...(planet.vis ?? VIS[key] ?? FALLBACK_VIS)]
     });
   }
-  for (const [key, comet] of Object.entries(COMETS)) {
+  for (const [key, comet] of Object.entries(preset.comets)) {
     seed.set(key, { ...structuredClone(comet), key, kind: "comet" });
   }
   return seed;
 }
+
+// Base for custom comets. Some presets have no stock comets.
+const COMET_TEMPLATE = Object.freeze({ ...COMETS.comet, kind: "comet" });
 
 const SAVE_VERSION = 1;
 const CUSTOM_KEY = /^custom_(planet|comet)_\d+$/;
@@ -103,7 +111,8 @@ const cloneMap = (source) => new Map([...source].map(([key, entry]) => [key, str
 // The catalog owns clones. The Forecast keeps reading the static config.
 export class CelestialCatalog {
   constructor() {
-    this.defaults = seedEntries();
+    this.activePreset = DEFAULT_PRESET;
+    this.defaults = seedEntries(DEFAULT_PRESET);
     this.entries = cloneMap(this.defaults);
     this.listeners = new Set();
     this.cache = null;
@@ -161,18 +170,36 @@ export class CelestialCatalog {
   // Only custom bodies and edited stock bodies are saved.
   toJSON() {
     const changed = [...this.entries].filter(([key]) => this.isModified(key));
-    return { version: SAVE_VERSION, entries: Object.fromEntries(changed) };
+    return { version: SAVE_VERSION, preset: this.activePreset, entries: Object.fromEntries(changed) };
+  }
+
+  // True when applying a preset would discard customs or edits.
+  isDirty() {
+    return [...this.entries.keys()].some((key) => this.isModified(key));
+  }
+
+  // Replaces the session catalog. The next save overwrites the stored one.
+  applyPreset(id) {
+    if (!Object.hasOwn(PRESETS, id)) return false;
+    this.activePreset = id;
+    this.defaults = seedEntries(id);
+    this.entries = cloneMap(this.defaults);
+    this.emit("reset-all", null);
+    return true;
   }
 
   // Replaces the current catalog with defaults plus the saved entries. Bad entries are skipped.
   applyJSON(data) {
     if (data?.version !== SAVE_VERSION || !isObject(data.entries)) return false;
+    const preset = Object.hasOwn(PRESETS, data.preset) ? data.preset : DEFAULT_PRESET;
+    this.activePreset = preset;
+    this.defaults = seedEntries(preset);
     const entries = cloneMap(this.defaults);
     for (const [key, saved] of Object.entries(data.entries)) {
       if (!isObject(saved)) continue;
       const custom = CUSTOM_KEY.exec(key);
       const base = custom
-        ? (custom[1] === "planet" ? PLANET_TEMPLATE : this.defaults.get("comet"))
+        ? (custom[1] === "planet" ? PLANET_TEMPLATE : COMET_TEMPLATE)
         : this.defaults.get(key);
       if (!base) continue;
       const entry = merge(base, saved);
@@ -217,7 +244,12 @@ export class CelestialCatalog {
   addPlanet() {
     const index = this.nextIndex("custom_planet");
     const key = `custom_planet_${index}`;
-    this.entries.set(key, { ...structuredClone(PLANET_TEMPLATE), key, label: `Custom Planet ${index}` });
+    this.entries.set(key, {
+      ...structuredClone(PLANET_TEMPLATE),
+      ...planetFields(),
+      key,
+      label: `Custom Planet ${index}`
+    });
     this.emit("add", key);
     return key;
   }
@@ -226,7 +258,8 @@ export class CelestialCatalog {
     const index = this.nextIndex("custom_comet");
     const key = `custom_comet_${index}`;
     this.entries.set(key, {
-      ...structuredClone(this.defaults.get("comet")),
+      ...structuredClone(COMET_TEMPLATE),
+      ...cometFields(),
       key,
       label: `Custom ${index}`,
       short: `C${index}`,
@@ -250,7 +283,6 @@ export class CelestialCatalog {
   }
 
   resetAll() {
-    this.entries = cloneMap(this.defaults);
-    this.emit("reset-all", null);
+    this.applyPreset(this.activePreset);
   }
 }

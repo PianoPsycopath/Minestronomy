@@ -11,6 +11,7 @@ import { pickSky } from "./picking.js";
 import { dir } from "./projection.js";
 
 const MIN_PLANET_DISC_DEG = 0.4;
+const PLANET_TEXTURE = "textures/environment/planet";
 
 const DAY_SKY = [0.471, 0.655, 1.0];
 const WARM_AMBER = [1.0, 0.6, 0.28];
@@ -175,13 +176,20 @@ export class SkyScene {
   }
 
   bodyConfig(catalog, cfgs, body) {
-    if (!cfgs || !catalog.isCustom(body.key)) return cfgs?.[body.key];
-    const donor =
-      body.kind === "comet"
-        ? cfgs.comet
-        : cfgs[catalog.planets().find((p) => !catalog.isCustom(p.key) && cfgs[p.key]?.image)?.key];
-    if (!donor) return undefined;
-    return { ...donor, material: body.material ?? donor.material, tint: body.tint ?? donor.tint };
+    const own = !catalog.isCustom(body.key) ? cfgs?.[body.key] : undefined;
+    if (own) return own;
+
+    if (body.kind === "comet") {
+      const donor = cfgs?.comet;
+      return donor && { ...donor, material: body.material ?? donor.material, tint: body.tint ?? donor.tint };
+    }
+
+    // Planets without a particle config (other systems and customs) use their own texture, else planet.png.
+    const textures = this.particleLoader?.textures ?? {};
+    const path = textures[body.texture] ? body.texture : PLANET_TEXTURE;
+    const image = textures[path];
+    if (!image) return undefined;
+    return { image, merImage: textures[`${path}_mer`], material: body.material, tint: body.tint };
   }
 
   updateBackground(sunAlt) {
