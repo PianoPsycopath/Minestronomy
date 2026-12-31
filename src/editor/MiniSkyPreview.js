@@ -14,6 +14,7 @@ import {
 } from "../scene/sky/bodyPainters.js";
 import { createSkyCometSprite, hideSkyCometSprite, updateComets } from "../scene/sky/cometSprites.js";
 import { dir } from "../scene/sky/projection.js";
+import { withOwnTexture } from "../scene/sky/planetConfig.js";
 import { getSpyglassTexture } from "../scene/solar/labelSprites.js";
 
 const PREVIEW_BG = new THREE.Color(0x030711);
@@ -124,7 +125,8 @@ export class MiniSkyPreview {
   bodyConfig(catalog, entry) {
     const cfgs = this.particleLoader?.configs;
     if (!cfgs) return undefined;
-    if (!catalog.isCustom(entry.key)) return cfgs[entry.key];
+    // A preset body can have no config. It then takes the donor path below.
+    if (!catalog.isCustom(entry.key) && cfgs[entry.key]) return withOwnTexture(this.particleLoader, entry, cfgs[entry.key]);
     const donor =
       entry.kind === "comet"
         ? cfgs.comet

@@ -155,6 +155,7 @@ const TABS = {
     {
       id: "particle",
       label: view === "zoomed" ? "Spyglass" : "Particle",
+      textures: true,
       fields:
         view === "zoomed"
           ? [hiresColor, hiresNum("Size", "size", 0.5, 20)]
@@ -200,7 +201,7 @@ function textureSlots(entry, view, loader) {
   if (view === "zoomed") {
     return [
       {
-        label: "Spyglass texture",
+        label: "Planet texture",
         path: entry.hires?.texture,
         uniquePath: `textures/environment/planet_${safeKey(entry.key)}`,
         assign: (e, path) => [[["hires"], { ...e.hires, texture: path }]]
@@ -289,7 +290,7 @@ export class SolarInspector {
   }
 
   renderTabBody(entry, tab) {
-    if (tab.textures) this.renderTextures(entry);
+    if (tab.textures) this.renderTextures(entry, tab);
     for (const spec of tab.fields ?? []) this.root.appendChild(this.renderField(entry, spec));
     if (tab.note) {
       const note = el("p", "solar-note");
@@ -298,8 +299,10 @@ export class SolarInspector {
     }
   }
 
-  renderTextures(entry) {
-    const slots = textureSlots(entry, this.view, this.particleLoader);
+  renderTextures(entry, tab) {
+    // The Texture tab is the planet itself. The particle tab follows the preview mode.
+    const view = tab.id === "texture" ? "zoomed" : this.view;
+    const slots = textureSlots(entry, view, this.particleLoader);
     for (const slot of slots) this.root.appendChild(this.renderTextureRow(entry, slot));
   }
 
@@ -371,14 +374,12 @@ export class SolarInspector {
     g.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
   }
 
-  // Custom bodies get their own file so a swap cannot overwrite a texture other bodies share.
+  // A planet swap always goes to the file of that body. Other bodies can share the old file.
   async swapTexture(entry, slot, file) {
-    const detached = Boolean(slot.uniquePath) && (this.catalog.isCustom(entry.key) || !slot.path);
-    const path = detached ? slot.uniquePath : slot.path;
+    const path = slot.uniquePath ?? slot.path;
     await this.particleLoader.replaceTexture(path, file);
-    if (detached && path !== slot.path) {
-      this.catalog.setMany(entry.key, slot.assign(this.catalog.get(entry.key), path));
-    }
+    // The export reads the catalog, so the catalog must name the new file.
+    if (slot.assign) this.catalog.setMany(entry.key, slot.assign(this.catalog.get(entry.key), path));
     this.onTextureChange();
   }
 

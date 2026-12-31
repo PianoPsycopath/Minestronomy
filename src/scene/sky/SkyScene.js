@@ -8,6 +8,7 @@ import { Bloom } from "./bloom.js";
 import { createSkyCometSprite, hideSkyCometSprite, updateComets } from "./cometSprites.js";
 import { createReticle, createCardinalLabels, createGuideLine, updateGuideLine } from "./guides.js";
 import { pickSky } from "./picking.js";
+import { withOwnTexture } from "./planetConfig.js";
 import { dir } from "./projection.js";
 
 const MIN_PLANET_DISC_DEG = 0.4;
@@ -177,7 +178,7 @@ export class SkyScene {
 
   bodyConfig(catalog, cfgs, body) {
     const own = !catalog.isCustom(body.key) ? cfgs?.[body.key] : undefined;
-    if (own) return own;
+    if (own) return withOwnTexture(this.particleLoader, body, own);
 
     if (body.kind === "comet") {
       const donor = cfgs?.comet;
