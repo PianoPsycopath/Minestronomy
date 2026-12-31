@@ -27,8 +27,9 @@ export class FindPanel {
   buildObjectList() {
     const { catalog } = this;
     return [
-      { label: "Sun", target: { type: "sun" }, color: "#ffd84a" },
-      { label: "Moon", target: { type: "moon" }, color: "#e8e4d8" },
+      // The keys are fixed. The labels come from the preset (for example, Kerbol and Mun).
+      { label: catalog.get("sun").label, target: { type: "sun" }, color: "#ffd84a" },
+      { label: catalog.get("moon").label, target: { type: "moon" }, color: "#e8e4d8" },
       ...catalog.planets().map((p) => ({
         label: p.label,
         target: { type: "planet", planet: p.key },

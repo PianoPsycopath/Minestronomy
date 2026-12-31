@@ -219,15 +219,27 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
   g.setTransform(1, 0, 0, 1, 32, 32);
   g.clearRect(-32, -32, 64, 64);
 
+  const disc = Boolean(cfg?.disc);
   if (cfg?.image) {
     g.globalCompositeOperation = "source-over";
     g.imageSmoothingEnabled = false;
     const { dx, dy, dw, dh } = planetRect(cfg.image);
     g.drawImage(cfg.image, dx, dy, dw, dh);
-    g.globalCompositeOperation = "source-in";
+    // Multiply keeps the texture detail. source-in replaces it with one flat color.
+    g.globalCompositeOperation = disc ? "multiply" : "source-in";
     g.fillStyle = `rgb(${c})`;
     g.fillRect(dx, dy, dw, dh);
+    if (disc) {
+      // Multiply also fills transparent pixels. Restore the texture outline.
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(cfg.image, dx, dy, dw, dh);
+    }
     g.globalCompositeOperation = "source-over";
+  } else if (disc) {
+    g.fillStyle = `rgb(${c})`;
+    g.beginPath();
+    g.arc(0, 0, 16, 0, 7);
+    g.fill();
   } else {
     const gr = g.createRadialGradient(0, 0, 0, 0, 0, 16);
     gr.addColorStop(0, `rgba(${c},1)`);
@@ -238,7 +250,7 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
     g.fill();
   }
 
-  if (!emissive) {
+  if (!emissive && !disc) {
   const core = g.createRadialGradient(0, 0, 0, 0, 0, PLANET_CORE_RADIUS);
   core.addColorStop(0, "rgba(255,255,255,1)");
   core.addColorStop(0.3, `rgba(${c},0.85)`);
@@ -258,8 +270,10 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
   }
 
   const v = body.vis;
-  planet.s.material.color.setScalar(emissive ? 1 : PLANET_GAIN);
-  planet.s.material.opacity = s.pl[body.key].bright * clamp((v[1] - sunAlt) / (v[1] - v[0]), 0, 1);
+  planet.s.material.color.setScalar(emissive || disc ? 1 : PLANET_GAIN);
+  // A disc has no color gain. A brightness floor keeps faint planets visible.
+  const bright = s.pl[body.key].bright;
+  planet.s.material.opacity = (disc ? lerp(0.6, 1, bright) : bright) * clamp((v[1] - sunAlt) / (v[1] - v[0]), 0, 1);
   planet.tex.needsUpdate = true;
 }
 export function drawPlanetEmissive(layer, body, cfg, opacity) {

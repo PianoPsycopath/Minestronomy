@@ -184,12 +184,12 @@ export class SkyScene {
       return donor && { ...donor, material: body.material ?? donor.material, tint: body.tint ?? donor.tint };
     }
 
-    // Planets without a particle config (other systems and customs) use their own texture, else planet.png.
+    // Preset and custom planets have no particle JSON. They use a solid disc, not the additive glow.
+    // No MER image: the emissive layer can hide the disc behind bloom.
     const textures = this.particleLoader?.textures ?? {};
     const path = textures[body.texture] ? body.texture : PLANET_TEXTURE;
-    const image = textures[path];
-    if (!image) return undefined;
-    return { image, merImage: textures[`${path}_mer`], material: body.material, tint: body.tint };
+    // The catalog material is for the game export. It blends additively in this preview.
+    return { image: textures[path], material: "particles_alpha", tint: body.tint, disc: true };
   }
 
   updateBackground(sunAlt) {
