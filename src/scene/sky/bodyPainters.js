@@ -12,6 +12,7 @@ const PLANET_EMISSIVE_GAIN = 10;
 const SUN_EMISSIVE_GAIN = 1;
 const MOON_EMISSIVE_GAIN = 1;
 const PLANET_PX = 64;
+const PLANET_MAX_SCALE = 8;
 
 function planetRect(img) {
   const w = img.width || 40;
@@ -20,6 +21,18 @@ function planetRect(img) {
   const dw = Math.min(w * k, PLANET_PX);
   const dh = Math.min(h * k, PLANET_PX);
   return { dx: Math.round(-dw / 2), dy: Math.round(-dh / 2), dw, dh };
+}
+
+// A hires texture needs more canvas pixels. The drawing code keeps its 64-unit coordinates.
+function preparePlanetCanvas(layer, cfg) {
+  const img = cfg?.hires ? cfg.image : null;
+  const k = img ? clamp(Math.ceil(Math.max(img.width, img.height) / PLANET_PX), 1, PLANET_MAX_SCALE) : 1;
+  const canvas = layer.g.canvas;
+  if (canvas.width !== PLANET_PX * k) {
+    canvas.width = canvas.height = PLANET_PX * k;
+    layer.tex.dispose(); // the GPU texture has a fixed size
+  }
+  layer.g.setTransform(k, 0, 0, k, (PLANET_PX / 2) * k, (PLANET_PX / 2) * k);
 }
 
 const maskCache = new WeakMap();
@@ -216,7 +229,7 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
 
   const c = body.col;
   const emissive = Boolean(cfg?.image && cfg?.merImage && emissiveMask(cfg.merImage));
-  g.setTransform(1, 0, 0, 1, 32, 32);
+  preparePlanetCanvas(planet, cfg);
   g.clearRect(-32, -32, 64, 64);
 
   const disc = Boolean(cfg?.disc);
@@ -225,14 +238,17 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
     g.imageSmoothingEnabled = false;
     const { dx, dy, dw, dh } = planetRect(cfg.image);
     g.drawImage(cfg.image, dx, dy, dw, dh);
-    // Multiply keeps the texture detail. source-in replaces it with one flat color.
-    g.globalCompositeOperation = disc ? "multiply" : "source-in";
-    g.fillStyle = `rgb(${c})`;
-    g.fillRect(dx, dy, dw, dh);
-    if (disc) {
-      // Multiply also fills transparent pixels. Restore the texture outline.
-      g.globalCompositeOperation = "destination-in";
-      g.drawImage(cfg.image, dx, dy, dw, dh);
+    // A detailed texture keeps its own colors. Only the normal shapes take the planet color.
+    if (!cfg.hires) {
+      // Multiply keeps the texture detail. source-in replaces it with one flat color.
+      g.globalCompositeOperation = disc ? "multiply" : "source-in";
+      g.fillStyle = `rgb(${c})`;
+      g.fillRect(dx, dy, dw, dh);
+      if (disc) {
+        // Multiply also fills transparent pixels. Restore the texture outline.
+        g.globalCompositeOperation = "destination-in";
+        g.drawImage(cfg.image, dx, dy, dw, dh);
+      }
     }
     g.globalCompositeOperation = "source-over";
   } else if (disc) {
@@ -271,9 +287,11 @@ export function drawPlanet(planet, body, cfg, s, sunAlt) {
 
   const v = body.vis;
   planet.s.material.color.setScalar(emissive || disc ? 1 : PLANET_GAIN);
+  if (cfg?.hires) planet.s.material.color.setRGB(...(body.hires?.tint ?? [1, 1, 1]));
   // A disc has no color gain. A brightness floor keeps faint planets visible.
   const bright = s.pl[body.key].bright;
-  planet.s.material.opacity = (disc ? lerp(0.6, 1, bright) : bright) * clamp((v[1] - sunAlt) / (v[1] - v[0]), 0, 1);
+  const strength = cfg?.hires ? 1 : disc ? lerp(0.6, 1, bright) : bright;
+  planet.s.material.opacity = strength * clamp((v[1] - sunAlt) / (v[1] - v[0]), 0, 1);
   planet.tex.needsUpdate = true;
 }
 export function drawPlanetEmissive(layer, body, cfg, opacity) {
@@ -281,7 +299,7 @@ export function drawPlanetEmissive(layer, body, cfg, opacity) {
   if (!mask) return false;
   const g = layer.g;
   const { dx, dy, dw, dh } = planetRect(cfg.image);
-  g.setTransform(1, 0, 0, 1, 32, 32);
+  preparePlanetCanvas(layer, cfg);
   g.clearRect(-32, -32, 64, 64);
   g.globalCompositeOperation = "source-over";
   g.imageSmoothingEnabled = false;

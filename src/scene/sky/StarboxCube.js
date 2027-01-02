@@ -50,13 +50,14 @@ export class StarboxCube {
     this.group.add(mesh);
 
     this.faces[faceKey] = { faceKey, mesh, mat, tex, canvas, ctx: canvas.getContext("2d"), seed: (idx + 1) * 9173 };
-    this.refreshFace(faceKey, this.particleLoader?.starboxConfigs?.[faceKey]?.image || null);
+    this.refreshFace(faceKey, this.faceImage(faceKey));
   }
 
   refreshFace(faceKey, img) {
     const slot = this.faces[faceKey];
     if (!slot) return;
     const { canvas, ctx, tex, seed } = slot;
+    const { width, height } = canvas;
 
     if (img) {
       canvas.width = img.width || FACE_TEXTURE_SIZE;
@@ -83,20 +84,32 @@ export class StarboxCube {
         ctx.fill();
       }
     }
+    // The GPU texture has a fixed size. A new size needs a new GPU texture.
+    if (canvas.width !== width || canvas.height !== height) tex.dispose();
     tex.needsUpdate = true;
+  }
+
+
+  texturePath(faceKey, set) {
+    const configured = this.particleLoader.starboxConfigs?.[faceKey]?.image;
+    const entries = Object.entries(this.particleLoader.textures ?? {});
+    const path = configured && entries.find(([, img]) => img === configured)?.[0];
+    const name = /(normal|const)_/;
+    return name.test(path) ? path.replace(name, `${set}_`) : `textures/environment/${set}_${faceKey}`;
   }
 
   faceImage(faceKey) {
     const loader = this.particleLoader;
     if (!loader) return null;
-    if (this.useConstellations) {
-      const constPath = STARBOX_FACES[faceKey]?.constTexture || `textures/const_${faceKey}`;
-      const img = loader.textures?.[constPath];
-      if (img) return img;
-      loader.loadTextureImage?.(constPath)?.then(loaded => {
-        if (loaded && this.useConstellations) this.refreshFace(faceKey, loaded);
-      });
-    }
+    const set = this.useConstellations ? "const" : "normal";
+    const path = this.texturePath(faceKey, set);
+    const img = loader.textures?.[path];
+    if (img) return img;
+    const missing = () => console.warn("No skybox texture at", path);
+    loader.loadTextureImage?.(path)?.then(loaded => {
+      if (!loaded) missing();
+      else if (this.useConstellations === (set === "const")) this.refreshFace(faceKey, loaded);
+    }, missing);
     return loader.starboxConfigs?.[faceKey]?.image || null;
   }
 

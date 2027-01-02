@@ -7,6 +7,7 @@ const SLOW_MS = 5000;  // running clock and moving camera
 const DOCK_MODES = ["date", "day", "ticks"];
 const TABS = ["sky", "solar", "forecast", "settings"];
 const INPUTS = ["spd", "z"];
+const CHECKS = ["showConstellations"]; // the spyglass is a temporary mode, so it is not saved
 
 export function loadSave() {
   try {
@@ -54,6 +55,7 @@ export class Persistence {
     for (const id of INPUTS) {
       for (const type of ["input", "change"]) $(id)?.addEventListener(type, () => this.schedule());
     }
+    for (const id of CHECKS) $(id)?.addEventListener("change", () => this.schedule());
     window.addEventListener("pagehide", () => this.flush());
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) this.flush();
@@ -62,9 +64,12 @@ export class Persistence {
     if (clear) clear.onclick = () => this.clear();
   }
 
-  restore({ t, playing, dockMode, activeTab, camera, inputs }) {
+  restore({ t, playing, dockMode, activeTab, camera, inputs, toggles }) {
     const { state, time, tabs } = this.app;
     for (const id of INPUTS) setInput(id, inputs?.[id]);
+    for (const id of CHECKS) {
+      if (typeof toggles?.[id] === "boolean" && $(id)) $(id).checked = toggles[id];
+    }
     if (inRange(t, -1e9, 1e9)) state.t = t;
     if (typeof playing === "boolean") state.playing = playing;
     time.setPlayIcon(state.playing);
@@ -112,13 +117,15 @@ export class Persistence {
     if (this.disabled) return;
     const { catalog, t, playing, dockMode, activeTab, yaw, pitch, fov } = this.app.state;
     const inputs = Object.fromEntries(INPUTS.map((id) => [id, $(id)?.value]));
+    const toggles = Object.fromEntries(CHECKS.map((id) => [id, $(id)?.checked]));
     try {
       localStorage.setItem(KEY, JSON.stringify({
         version: VERSION,
         catalog: catalog.toJSON(),
         t, playing, dockMode, activeTab,
         camera: { yaw, pitch, fov },
-        inputs
+        inputs,
+        toggles
       }));
     } catch {
       // Storage is full or blocked. The session still works.

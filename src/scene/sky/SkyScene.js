@@ -10,9 +10,11 @@ import { createReticle, createCardinalLabels, createGuideLine, updateGuideLine }
 import { pickSky } from "./picking.js";
 import { withOwnTexture } from "./planetConfig.js";
 import { dir } from "./projection.js";
+import { getSpyglassTexture } from "../solar/labelSprites.js";
 
 const MIN_PLANET_DISC_DEG = 0.4;
 const PLANET_TEXTURE = "textures/environment/planet";
+const LENS_MIN_DISC_DEG = 1; // a smaller disc cannot show the surface detail
 
 const DAY_SKY = [0.471, 0.655, 1.0];
 const WARM_AMBER = [1.0, 0.6, 0.28];
@@ -193,6 +195,15 @@ export class SkyScene {
     return { image: textures[path], material: "particles_alpha", tint: body.tint, disc: true };
   }
 
+  // The texture source is the same as for the Zoomed preview in the Solar tab.
+  // Returns a copy. The shared particle config and the texture of each body must not change.
+  // The detailed texture is a solid surface. It has no glow and no shared MER map.
+  hiresConfig(body, cfg) {
+    const image = getSpyglassTexture(this.particleLoader, body)?.image;
+    if (!image?.width) return cfg;
+    return { ...cfg, image, merImage: undefined, material: "particles_alpha", disc: true, hires: true };
+  }
+
   updateBackground(sunAlt) {
     const sm = smooth01(clamp((sunAlt + 14) / 22, 0, 1));
     let r = DAY_SKY[0] * sm;
@@ -244,7 +255,7 @@ export class SkyScene {
   }
 
   render(s, phi, options) {
-    const { disc, md, showEcl, showEqu, xray, yaw, pitch, fov, trackedTarget } = options;
+    const { disc, md, showEcl, showEqu, xray, yaw, pitch, fov, trackedTarget, lens } = options;
     const catalog = options.catalog ?? this.catalog;
     const cfgs = this.particleLoader?.configs;
 
@@ -262,6 +273,7 @@ export class SkyScene {
     this.updateBackground(su.alt);
     this.groundMat.opacity = xray ? 0.25 : 1.0;
     const starOpacity = Math.max(s.night, smooth01(clamp((-su.alt - 6) / 6, 0, 1)));
+    this.starbox.setConstellationMode(options.showConstellations);
     this.starbox.updateOrientation(s, phi, starOpacity);
 
     this.SUN.s.position.copy(dir(su, 100));
@@ -281,9 +293,14 @@ export class SkyScene {
       }
       sprite.s.visible = true;
       sprite.s.position.copy(dir(pa[p.key], 99));
-      const pcfg = this.bodyConfig(catalog, cfgs, p);
+      let discDeg = Math.max(md * planetBillboardScale(p) * 2, MIN_PLANET_DISC_DEG);
+      let pcfg = this.bodyConfig(catalog, cfgs, p);
+      if (lens) pcfg = this.hiresConfig(p, pcfg);
       drawPlanet(sprite, p, pcfg, s, su.alt);
-      const discDeg = Math.max(md * planetBillboardScale(p) * 2, MIN_PLANET_DISC_DEG);
+      if (pcfg?.hires) {
+        const ratio = (p.hires?.size ?? p.size) / p.size || 1;
+        discDeg = Math.max(discDeg * ratio, LENS_MIN_DISC_DEG);
+      }
       sprite.discDeg = discDeg; // read by picking
       sprite.s.scale.setScalar(ang(discDeg, 99));
 

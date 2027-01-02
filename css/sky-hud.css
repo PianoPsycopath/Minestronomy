@@ -54,7 +54,7 @@
   color: var(--wii-text);
 }
 
-.sky-orbs { display: flex; gap: 6px; }
+.sky-orbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 124px; }
 
 .sky-orb {
   position: relative;
@@ -109,3 +109,13 @@
 .sky-z input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 .sky-step { touch-action: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The shade must not block drag or click on the sky. */
+.sky-lens {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, transparent 78%, rgba(0,8,22,0.4) 90%, rgba(190,230,255,0.55) 94%, rgba(0,8,22,0.9) 96%);
+}
+
+.sky-lens[hidden] { display: none; }

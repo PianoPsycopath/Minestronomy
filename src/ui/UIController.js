@@ -66,9 +66,8 @@ export class UIController {
       showEcl: $("ecl").checked,
       showEqu: $("equ").checked,
       xray: $("xray").checked,
-      yaw: state.yaw,
-      pitch: state.pitch,
-      fov: state.fov,
+      showConstellations: $("showConstellations").checked,
+      ...this.camera.view(),
       trackedTarget: state.trackedTarget,
       catalog: state.catalog
     });

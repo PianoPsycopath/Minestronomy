@@ -11,6 +11,8 @@
 <body>
   <canvas id="c" aria-label="3D Sky View"></canvas>
   <canvas id="solarCanvas" aria-label="3D Solar System View" hidden></canvas>
+  <!-- It comes directly after the canvases, so all panels stay above the lens shade. -->
+  <div id="skyLens" class="sky-lens" aria-hidden="true" hidden></div>
 
   <div id="targetBanner" class="wii-lock-banner" hidden>
     <span class="lock-reticle-dot"></span>
@@ -142,6 +144,8 @@
       <label class="sky-orb" title="Ecliptic"><input id="ecl" type="checkbox" aria-label="Ecliptic"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="2.8"/></svg></label>
       <label class="sky-orb" title="Celestial equator"><input id="equ" type="checkbox" aria-label="Celestial equator"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3"/></svg></label>
       <label class="sky-orb" title="Translucent ground"><input id="xray" type="checkbox" aria-label="Translucent ground"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11h20M6 11a6 6 0 0 1 12 0"/><path d="M6 11a6 6 0 0 0 12 0" stroke-dasharray="2.5 2.5"/></svg></label>
+      <label class="sky-orb" title="Constellations"><input id="showConstellations" type="checkbox" aria-label="Constellations" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-9 6 5 5-7"/><circle cx="4" cy="17" r="1.8"/><circle cx="9" cy="8" r="1.8"/><circle cx="15" cy="13" r="1.8"/><circle cx="20" cy="6" r="1.8"/></svg></label>
+      <label class="sky-orb" title="Spyglass"><input id="skySpyglass" type="checkbox" aria-label="Spyglass" autocomplete="off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l4 5 6-5-4-5zM9 11l6-5 4 5-6 5M15 6l3-3 4 5-3 3"/></svg></label>
     </div>
   </aside>
 
